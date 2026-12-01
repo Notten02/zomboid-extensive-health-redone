@@ -29,7 +29,11 @@
 --   Display    severityHidden = true: the monitor shows no severity word (its symptoms don't scale with severity)
 --   XP         xp = false: ending it gives no First Aid XP (p.xp("cure", id) otherwise)
 --
--- Treatment: while p.treatment:curing(id), a condition holds its stage (the course cures it when it completes).
+--   Treatment  cureNeed = { [stage] = 0-1 }: the share of a full cure a case at that stage needs (default
+--              stage / maxStage), onImprove(p, c, stage, defs): undo stage state when treatment steps it down
+--
+-- Treatment (Medication/Treatment): while p.treatment:curing(id), a condition holds its stage; as the treatment builds
+-- up it steps the stage down (Engine.improve: no stage line, onStage or complications) and cures it once enough is in.
 -- Untreated, it advances; at the end of its last stage it recovers, unless it persists or is held.
 
 local Tables = require "ExtensiveHealthRedone/Core/Tables"
@@ -186,6 +190,45 @@ function Engine.setStage(p, defs, id, stage)
     c.left = Engine.stageMinutes(c, stage)
     p.dirty("conditions")
     Engine.enterStage(p, defs, id, c, stage)
+end
+
+-- The highest stage a condition reaches: where it persists, else 4. Reverse conditions count down from startStage.
+function Engine.maxStage(def)
+    if def.reverse then
+        return def.startStage or 4
+    end
+    return def.persistsAt or 4
+end
+
+-- Share of a full cure (0-1) a case at this stage needs: def.cureNeed[stage], else stage / maxStage. Reverse conditions
+-- (getting better on their own) always need a full cure.
+function Engine.cureNeed(def, stage)
+    if def.cureNeed then
+        return def.cureNeed[stage] or 1
+    end
+    if def.reverse then
+        return 1
+    end
+    local max = Engine.maxStage(def)
+    return math.max(0, math.min(1, (stage or max) / max))
+end
+
+-- Treatment steps a condition down to a milder stage: the stage and its timer, then def.onImprove. Unlike stage entry
+-- there is no stage line, onStage or complication roll (those are written for getting worse). Returns true when it
+-- moved. Driven and reverse conditions are never stepped down.
+function Engine.improve(p, defs, id, stage)
+    local c = p.state.conditions.active[id]
+    local def = defs[id]
+    if not c or not def or def.driven or def.reverse or stage < 1 or stage >= c.stage then
+        return false
+    end
+    c.stage = stage
+    c.left = Engine.stageMinutes(c, stage)
+    if def.onImprove then
+        def.onImprove(p, c, stage, defs)
+    end
+    p.dirty("conditions")
+    return true
 end
 
 local function complications(p, defs, id, c, stage)

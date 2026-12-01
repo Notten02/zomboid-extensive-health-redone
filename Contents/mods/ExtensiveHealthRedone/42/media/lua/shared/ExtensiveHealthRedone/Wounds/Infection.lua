@@ -128,7 +128,6 @@ function Infection.update(p, dt, defs)
     local parts = p.state.wounds.parts
     local facts = (p.facts and p.facts.parts) or {}
     local antiseptic = p.treatment:active("antiseptic")
-    local curing = p.treatment:curing("woundInfection")
     local worst = 0
     for _, name in ipairs(BodyParts.names) do
         local fact = facts[name] or {}
@@ -145,7 +144,8 @@ function Infection.update(p, dt, defs)
                 p.dirty("wounds")
             end
         elseif e then
-            progress(p, parts, name, e, dt, curing, defs)
+            -- Each part has its own treatment (Medication/Treatment): it holds the stage while it runs.
+            progress(p, parts, name, e, dt, p.treatment:curing("woundInfection", name), defs)
             e = parts[name]
             if e then
                 effects(p, name, e)
@@ -181,28 +181,34 @@ function Infection.disinfected(p, name)
     return "none"
 end
 
--- A dose of vanilla antibiotics: every infected part drops one stage; below stage 1 it is cured. Incubations are
--- untouched. Returns the number of parts improved.
-function Infection.antibiotics(p)
-    local parts = p.state.wounds.parts
-    local improved = 0
-    for _, name in ipairs(BodyParts.names) do
-        local e = parts[name]
-        if e and e.phase == "infected" then
-            improved = improved + 1
-            if e.stage <= 1 then
-                remove(p, parts, name)
-            else
-                e.stage = e.stage - 1
-                e.left = stageMinutes(p, e.stage)
-                p.dirty("wounds")
-            end
-        end
+-- Highest wound-infection stage (the end of stage 3 hands off to sepsis).
+Infection.MAX_STAGE = 3
+
+-- Treatment steps an infected part down to a milder stage, with that stage's full timer and no stage line. Returns
+-- true when it moved.
+function Infection.improve(p, name, stage)
+    local e = p.state.wounds.parts[name]
+    if not e or e.phase ~= "infected" or stage < 1 or stage >= e.stage then
+        return false
     end
-    return improved
+    e.stage = stage
+    e.left = stageMinutes(p, stage)
+    p.dirty("wounds")
+    return true
 end
 
--- Removes every wound infection (a completed course, admin heal, debug).
+-- Treatment cured the infection on one part. Returns true when it was infected.
+function Infection.cure(p, name)
+    local parts = p.state.wounds.parts
+    local e = parts[name]
+    if not e or e.phase ~= "infected" then
+        return false
+    end
+    remove(p, parts, name)
+    return true
+end
+
+-- Removes every wound infection (admin heal, debug).
 function Infection.cureAll(p)
     local parts = p.state.wounds.parts
     for _, name in ipairs(BodyParts.names) do

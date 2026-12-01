@@ -40,13 +40,28 @@ treatment. The Knox infection needs the **Kentucky Herald, July 16, 1993** and n
 **How medicine works.**
 - **Relief** medicine lowers symptoms for as long as a dose is active. It scales with the drug's tier: over the counter
   40%, prescription 60%, clinical 80% (basic vanilla pills 15%). It never cures.
-- **Cure** medicine ends the disease. Many cures are a **course**: several doses at fixed intervals. A dose only counts
-  once 90% of the interval has passed; **taking one earlier wastes it**, and for most prescription drugs it also causes an
-  **overdose** (three early doses inside one overdose kill). When every dose is in, the disease ends after the drug's
-  cure time, counted from the **first** dose.
-- **The first dose of a curing course freezes the disease at its current stage** and stops the health drain of most
-  lethal conditions. A cure can take days, but it stops the dying right away. Do not wait for symptoms to peak.
-- A dose taken before you actually have the disease still starts the course, so do not take courses "just in case".
+- **Cure** medicine fights the disease, and **the disease keeps the score**, not the bottle. Every dose adds its share of
+  a cure, worked off over the dose's interval. A full course of a standard drug, taken from the start, is one whole cure;
+  the cure times in this guide are that full course, against the **worst stage**.
+- **Different drugs add up.** Ran out of Plant-Based Antibiotics halfway? Finish with Prescription or Broad Spectrum and
+  the half you took still counts. Two drugs at the same time do **not** cure faster: the extra dose just waits its turn.
+- **A milder stage needs less.** A disease needs stage / last stage of a cure: a stage 1 wound infection a third of a
+  course, stage 3 a whole one. Treat early and it is quick.
+- **Cheap and homemade drugs are weaker.** Plant-Based Antibiotics, homemade ointment, permethrin and charcoal and the
+  herbal cold tea count for 60% per dose (a whole bottle is 0.6 of a cure); vanilla antibiotics for half of that again.
+  They still get there, with more doses.
+- **The first dose freezes the disease at its current stage** and stops the health drain of most lethal conditions.
+  Once a quarter of what it needs is in, it **steps down a stage at a time** as the rest comes in: you feel better before
+  you are cured. Stop too early and you relapse.
+- **Dose timing.** A course dose counts once 90% of the interval has passed; **taking one earlier wastes it**, and for
+  most prescription drugs it also causes an **overdose** (three early doses inside one overdose kill). Systemic drugs of
+  the same kind share this clock when either one is on the overdose list: a Prescription pill two hours after a
+  Plant-Based one, or after vanilla antibiotics or an IV antibiotic, **overdoses**. Wait until the last one is due
+  before switching. Creams are not on the clock.
+- **Stopping.** After the last dose has worked off, the disease stays frozen for one to three days (three times the
+  interval, at least a day). After that it worsens again and the treatment you built up fades over two days, so
+  starting again soon still saves most of it.
+- Medicine already in your body works on an illness that starts while it is there.
 - Injections need a **syringe**. IV drugs need an **IV kit**.
 - Systemic antibiotics lower your immune score while active (see the immune system guide).
 
@@ -179,8 +194,8 @@ food is poisonous you get it, and mushrooms are the worst (severity up to 1.0, v
 - 4: back to mild levels.
 
 **Treatment:**
-- Cures: **Oral Rehydration Kit** (8 doses, 6 hours apart; cures 48 hours after the first), **Broad Spectrum** or
-  **Plant-Based Antibiotics** (6 doses, cure after 72 hours), **IV Antibiotics** (36 hours), **IV Metronidazole**
+- Cures: **Oral Rehydration Kit** (8 doses, 6 hours apart; 48 hours), **Broad Spectrum** (6 doses, 72 hours) or
+  **Plant-Based Antibiotics** (120 hours), **IV Antibiotics** (36 hours), **IV Metronidazole**
   (24 hours), **IV Ciprofloxacin** (12 hours).
 - **Prescription Antibiotics and vanilla antibiotics do not cure dysentery.**
 - Relief: Anti-Diarrheal Tablets (strongest), Electrolyte Powder, Anti-Nausea Tablets (vomiting). Relief slows the rise
@@ -208,11 +223,11 @@ food is poisonous you get it, and mushrooms are the worst (severity up to 1.0, v
 - 1: occasional sneezing.
 - 2: the vanilla cold moodle, fatigue, sneezing every hour, a mild fever (about 37.6 C).
 - 3 (peak): a stronger cold, a fever of about 38 C, a sneeze every half hour, heavy fatigue.
-- 4: recovery. **Untreated, there is a 35% chance as it begins that it becomes Pneumonia.** A running cure course skips
+- 4: recovery. **Untreated, there is a 35% chance as it begins that it becomes Pneumonia.** A running treatment skips
   that roll.
 
-**Treatment:** **Cold & Flu Tablets** (8 doses, 4 hours apart; cure after 28 hours), **Herbal Cold Tea** (the same
-course), or **Antiviral Capsules** (cure after 48 hours). Relief: Cough Syrup (homemade too), Cough Suppressant,
+**Treatment:** **Cold & Flu Tablets** (8 doses, 4 hours apart; 32 hours), **Herbal Cold Tea** (weaker: about 53
+hours), or **Antiviral Capsules** (48 hours). A stage 2 cold needs only half of that. Relief: Cough Syrup (homemade too), Cough Suppressant,
 Antipyretic Tablets or Tea.
 **Prevention:** stay dry, stay warm, get near a fire, and do not stay soaked.
 
@@ -233,8 +248,8 @@ Antipyretic Tablets or Tea.
 
 Coughs make noise that **attracts zombies**.
 
-**Treatment:** **Prescription**, **Broad Spectrum** or **Plant-Based Antibiotics** (cure after 72 hours) or **IV
-Ciprofloxacin** (12 hours). The first dose stops the drain. Vanilla antibiotics give only minor relief.
+**Treatment:** **Prescription** or **Broad Spectrum Antibiotics** (72 hours), **Plant-Based Antibiotics** (120 hours)
+or **IV Ciprofloxacin** (12 hours). The first dose stops the drain. Vanilla antibiotics give only minor relief.
 Relief: Bronchodilator Inhaler (lifts the endurance cap), Cough Syrup and Suppressant, Antipyretic Tablets or Tea.
 **Prevention:** cure the cold before it reaches stage 4.
 
@@ -445,9 +460,10 @@ Once it has become active, disinfecting does nothing.
 **Stages:** the infected part heals **25% slower** (stage 1), **50% slower** (stage 2), or not at all (stage 3), and has
 extra pain (0, +10, +30). In stage 3 a fever of about 38 C starts.
 
-**Treatment:** **Prescription**, **Broad Spectrum** or **Plant-Based Antibiotics** or **Antibiotic Ointment** (cure after
-72 hours; ointment does not weaken immunity), **IV Antibiotics** (36 hours). **Vanilla antibiotics** drop every infected
-part by one stage per dose. Relief: Anti-Inflammatory Pills, Antipyretic Tablets.
+**Treatment:** **Prescription** or **Broad Spectrum Antibiotics** or **Antibiotic Ointment** (72 hours; ointment does not
+weaken immunity), **Plant-Based Antibiotics** or homemade ointment (120 hours), **IV Antibiotics** (36 hours). Each
+infected part is treated on its own: a stage 1 part needs a third of that, so 3 Prescription pills. **Vanilla
+antibiotics** are weak: 1/12 of a cure per pill (4 pills for a stage 1 part). Relief: Anti-Inflammatory Pills, Antipyretic Tablets.
 **Prevention:** disinfect, bandage cleanly, replace dirty bandages, do not close dirty wounds.
 
 **With The Only Cure:** amputating the infected arm part (or a part above it) ends its wound infection at any stage. It
@@ -465,11 +481,12 @@ quality. **40%**, modified by immunity (sensitivity 0.90). Excellent and stable 
 **Stages:**
 - 2: local pain, fever about 37.8 C, fatigue.
 - 3: more pain, fever about 38.6 C.
-- 4: systemic spread. This hands off to Sepsis straight away unless a cure course is running.
+- 4: systemic spread. This hands off to Sepsis straight away unless a treatment is running.
 - It does not drain health itself.
 
-**Treatment:** **Prescription**, **Broad Spectrum** or **Plant-Based Antibiotics** or **Antibiotic Ointment** (72 hours),
-**IV Antibiotics** (36 hours), **IV Vancomycin** (48 hours). Relief: Anti-Inflammatory Pills, Antipyretic Tablets.
+**Treatment:** **Prescription** or **Broad Spectrum Antibiotics** or **Antibiotic Ointment** (72 hours), **Plant-Based
+Antibiotics** or homemade ointment (120 hours), **IV Antibiotics** (36 hours), **IV Vancomycin** (48 hours). Relief:
+Anti-Inflammatory Pills, Antipyretic Tablets.
 **Prevention:** clean the wound before stitching, and stitch carefully. At most two misses is a "stable" stitch.
 
 ## Gangrene
@@ -483,8 +500,9 @@ reaches stage 4.
 **Stages:** strong pain and health loss on each gangrenous part, which no longer heals; from stage 2 fever (38 to
 39 C), sickness and fatigue.
 
-**Treatment:** **Prescription**, **Broad Spectrum** or **Plant-Based Antibiotics** (72 hours), **IV Antibiotics**
-(36 hours), **IV Vancomycin** (48 hours). Relief: Anti-Inflammatory Pills, vanilla antibiotics, Antipyretic Tablets.
+**Treatment:** **Prescription** or **Broad Spectrum Antibiotics** (72 hours), **Plant-Based Antibiotics** (120 hours),
+**IV Antibiotics** (36 hours), **IV Vancomycin** (48 hours). Relief: Anti-Inflammatory Pills, vanilla antibiotics,
+Antipyretic Tablets.
 **With The Only Cure:** amputating a gangrenous hand removes it; the last gangrenous part gone cures it. Feet can't be
 amputated, so foot gangrene needs antibiotics.
 **Prevention:** treat trench foot and frostbite before the tissue dies.
@@ -507,7 +525,7 @@ ends on its own.**
 
 Confusion rises with the stage. Healing is blocked.
 
-**Treatment:** **Broad Spectrum** or **Plant-Based Antibiotics** (72 hours), **IV Antibiotics** (36), **IV Vancomycin**
+**Treatment:** **Broad Spectrum** (72 hours) or **Plant-Based Antibiotics** (120), **IV Antibiotics** (36), **IV Vancomycin**
 (48), **IV Metronidazole** (24) or the **Emergency Sepsis Kit** (24). Prescription Antibiotics are **not** listed for
 sepsis. Antipyretics reduce the fever but do not solve the infection; vanilla antibiotics only give minor relief.
 **Careful:** Vancomycin, Metronidazole and the Sepsis Kit cure the sepsis but **not the infected wound** behind it, which
@@ -712,14 +730,21 @@ Server admins can disable it. Bites still wound you.
 
 ## Cures
 
+Times are a full cure of the worst stage with that drug alone; a milder stage needs less, and drugs that cure the same
+disease add up (see *How medicine works*). Homemade Topical Permethrin and Activated Charcoal count for 60% per dose too.
+
 | Medicine | Course | Cures |
 |---|---|---|
 | Activated Charcoal (homemade too) | 1 dose | Food Poisoning (6 h), Toxin Poisoning (12 h) |
-| Cold & Flu Tablets, Herbal Cold Tea | 8 doses, 4 h apart | Common Cold (28 h) |
+| Cold & Flu Tablets | 8 doses, 4 h apart | Common Cold (32 h) |
+| Herbal Cold Tea (weaker) | 8 doses, 4 h apart | Common Cold (53 h) |
 | Antiviral Capsules | 6 doses, 8 h | Common Cold, Gastroenteritis (48 h) |
 | Prescription Antibiotics | 9 doses, 8 h | Wound Infection, Cellulitis, Pneumonia, Gangrene (72 h) |
-| Broad Spectrum, Plant-Based Antibiotics | 6 doses, 8 h | Wound Infection, Sepsis, Pneumonia, Cellulitis, Dysentery, Gangrene (72 h) |
-| Antibiotic Ointment (homemade too) | 6 doses, 8 h | Wound Infection, Cellulitis (72 h) |
+| Broad Spectrum Antibiotics | 6 doses, 12 h | Wound Infection, Sepsis, Pneumonia, Cellulitis, Dysentery, Gangrene (72 h) |
+| Plant-Based Antibiotics (weaker) | 6 doses, 12 h | The same (120 h: a bottle is 0.6 of a cure) |
+| Antibiotic Ointment | 6 doses, 12 h | Wound Infection, Cellulitis (72 h) |
+| Homemade Antibiotic Ointment (weaker) | 6 doses, 12 h | Wound Infection, Cellulitis (120 h) |
+| Vanilla Antibiotics (weak) | 1 pill, 8 h | Wound Infection (96 h: 1/12 of a cure per pill) |
 | Antifungal Tablets | 10 doses, 12 h | Cadaveric Aspergillosis (120 h) |
 | Antiparasitic Pills | 14 doses, 12 h | Trichinosis, Scabies (168 h) |
 | Topical Permethrin (homemade too) | 6 doses, 12 h | Scabies (72 h) |
@@ -731,7 +756,7 @@ Server admins can disable it. Bites still wound you.
 | Buprenorphine | 10 doses, 12 h | Painkiller Addiction (120 h) |
 | Instant Ice Pack | 4 doses, 1 h | Heat Stroke (4 h) |
 | Blister Patches | 1 dose | Foot Blisters (24 h); prevents most friction while on |
-| Respiratory Support Kit | 3 doses, 3 h | Corpse Exposure Illness (6 h) |
+| Respiratory Support Kit | 3 doses, 2 h | Corpse Exposure Illness (6 h) |
 | Tetanus Antitoxin (syringe) | 1 dose | Tetanus (120 h) |
 
 ## Clinical treatments (one dose; IV drugs need an IV kit, injections a syringe)

@@ -25,6 +25,7 @@ local Engine = require "ExtensiveHealthRedone/Conditions/Engine"
 local Exposure = require "ExtensiveHealthRedone/Diseases/Corpse/Exposure"
 local MedData = require "ExtensiveHealthRedone/Medication/Data"
 local Doses = require "ExtensiveHealthRedone/Medication/Doses"
+local Treatment = require "ExtensiveHealthRedone/Medication/Treatment"
 local SideEffects = require "ExtensiveHealthRedone/Medication/SideEffects"
 local Interactions = require "ExtensiveHealthRedone/Medication/Interactions"
 local Tables = require "ExtensiveHealthRedone/Core/Tables"
@@ -248,6 +249,15 @@ end
 -- Errors of the last build's monitorRow hooks, by condition id (the row stays as EHR built it).
 Monitor.rowErrors = {}
 
+-- "TREATING 40%": how much of the needed treatment is in (Medication/Treatment), or plain TREATING.
+local function treatingStatus(state, id)
+    local share = Treatment.share(state, id)
+    if share then
+        return Text.key("UI_EHR_Status_TreatingShare", Text.percent(share * 100))
+    end
+    return Text.key("UI_EHR_Status_Treating")
+end
+
 -- An add-on condition's def.monitorRow(row, c, known, input) may change its row after EHR built it: a description,
 -- the progress and status of a driven condition (which has no timers to show). known is what the reader knows
 -- (Conditions/Knowledge.of); the exam calls it with the doctor's knowledge, so gate on known like EHR's rows do.
@@ -281,7 +291,7 @@ local function conditionRows(input, curing)
                         row.status, row.statusColor = Text.key("UI_EHR_Status_NoCure"), "red"
                     end
                 elseif curing[id] then
-                    row.status, row.statusColor = Text.key("UI_EHR_Status_Treating"), "green"
+                    row.status, row.statusColor = treatingStatus(input.state, id), "green"
                 elseif id == "concussion" then
                     row.status, row.statusColor = Text.key("UI_EHR_Status_Recovering"), "green"
                 else
@@ -340,7 +350,7 @@ local function woundRow(input, curing)
         row.progress = share
         row.progressText = Text.percent(share * 100)
         if curing.woundInfection then
-            row.status, row.statusColor = Text.key("UI_EHR_Status_Treating"), "green"
+            row.status, row.statusColor = treatingStatus(input.state, "woundInfection"), "green"
         else
             row.status, row.statusColor = Text.key("UI_EHR_Status_Untreated"), "orange"
         end
@@ -396,18 +406,8 @@ local function minutes(hours)
     return (hours or 0) * 60
 end
 
--- Minutes until a fully dosed course cures (the slowest of its uncured conditions), or nil.
-local function cureLeft(med, course)
-    local left
-    for cond, hours in pairs(med.cures or {}) do
-        if not course.cured[cond] then
-            local m = math.max(0, minutes(hours) - course.elapsed)
-            left = left and math.max(left, m) or m
-        end
-    end
-    return left
-end
-
+-- A drug row: active time or general effect on top; for a course drug, when its next dose is due (or how overdue it
+-- is while the treatment it feeds still holds); for an add-on supplement course, its dose count.
 local function medicationRow(state, med)
     local meds = state.meds
     local dose, course = meds.doses[med.id], meds.courses[med.id]
@@ -415,19 +415,7 @@ local function medicationRow(state, med)
         id = med.id, item = med.fullType, name = Text.key(med.name),
         tier = Text.key(Monitor.TIERS[med.tier] or Monitor.TIERS[0]),
     }
-    local fullyDosed = course and course.count >= med.doses
-    local cure = course and fullyDosed and cureLeft(med, course)
-    if cure then
-        row.top = Text.key("UI_EHR_TimeToCureLine", Text.duration(cure))
-        row.topColor = "dim"
-        local total = 0
-        for cond, hours in pairs(med.cures) do
-            if not course.cured[cond] then
-                total = math.max(total, minutes(hours))
-            end
-        end
-        row.progress = total > 0 and clamp01(course.elapsed / total) or 1
-    elseif Doses.isActive(state, med) then
+    if Doses.isActive(state, med) then
         row.top = Text.key("UI_EHR_ActiveLine", Text.duration(minutes(med.active) - dose.since))
         row.topColor = "green"
         row.progress = clamp01(1 - dose.since / minutes(med.active))
@@ -435,21 +423,21 @@ local function medicationRow(state, med)
         row.top = Text.key("UI_EHR_GeneralEffect")
         row.topColor = "dim"
     end
-    if course and MedData.isCourse(med) then
+    if course then
         row.doses = Text.key("UI_EHR_DoseCount", course.count, med.doses)
-        if fullyDosed then
-            row.schedule, row.scheduleColor = Text.key("UI_EHR_CourseComplete"), "green"
-        else
-            local late = dose and dose.since - minutes(med.interval) or 0
-            if late > 0 then
+        row.progress = clamp01(course.count / med.doses)
+    end
+    if dose and MedData.isCourse(med) then
+        local late = dose.since - minutes(med.interval)
+        if late > 0 then
+            if course or Treatment.lastFedBy(state, med.id) then
                 row.schedule = Text.key("UI_EHR_OverdueLine", Text.duration(late))
                 row.scheduleColor = "red"
-            else
-                local wait = Doses.nextDoseIn(state, med) or 0
-                row.schedule = Text.key("UI_EHR_NextDoseLine", Text.duration(wait))
-                row.scheduleColor = wait <= 30 and "yellow" or "dim"
             end
-            row.progress = clamp01(course.count / med.doses)
+        else
+            local wait = Doses.nextDoseIn(state, med) or 0
+            row.schedule = Text.key("UI_EHR_NextDoseLine", Text.duration(wait))
+            row.scheduleColor = wait <= 30 and "yellow" or "dim"
         end
     end
     return row
@@ -467,7 +455,7 @@ local function medicationRows(state)
     end
     for id in pairs(meds.doses) do
         local med = MedData.byId[id]
-        if med and not med.silent and Doses.isActive(state, med) then
+        if med and not med.silent and (Doses.isActive(state, med) or Treatment.lastFedBy(state, id)) then
             ids[id] = true
         end
     end

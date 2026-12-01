@@ -13,11 +13,12 @@
 
 local BloodTypes = require "ExtensiveHealthRedone/Core/BloodTypes"
 local ImmunityData = require "ExtensiveHealthRedone/Data/Immunity"
+local V7 = require "ExtensiveHealthRedone/Core/Migrations/V7"
 
 local Schema = {}
 
 Schema.ROOT_KEY = "ExtensiveHealthRedone"
-Schema.VERSION = 6
+Schema.VERSION = 7
 
 -- Sync order. Every section is sent to the owning client.
 Schema.SECTIONS = { "meta", "identity", "knowledge", "knox", "immunity", "blood", "body", "wounds", "conditions",
@@ -106,7 +107,8 @@ end
 local function medsDefaults()
     return {
         doses = {},             -- [medId] = { since = minutes since the last dose }
-        courses = {},           -- [medId] = { count, elapsed = minutes since the first dose, cured = {} }
+        courses = {},           -- [medId] = { count, elapsed = minutes since the first dose }: add-on supplements
+        treating = {},          -- [conditionId or "woundInfection:<part>"] = treatment (Medication/Treatment; version 7)
         effects = {},           -- [effectId] = { left = minutes, data } (Medication/Effects)
         side = {},              -- [sideEffectId] = { left = minutes, data } (Medication/SideEffects)
         overdose = false,       -- { level, left, early } while overdosed (Medication/Overdose)
@@ -179,6 +181,13 @@ Schema.MIGRATIONS = {
         end
         state.body.statOwned = {}
         state.body.claimLeftover = true
+    end,
+    -- 6 -> 7: cure courses per drug become treatments per illness (Core/Migrations/V7). Add-on drugs missing from its
+    -- frozen copy of version 6's numbers are looked up in the medication database.
+    [6] = function(state)
+        V7.migrate(state, function(id)
+            return require("ExtensiveHealthRedone/Medication/Data").byId[id]
+        end)
     end,
 }
 

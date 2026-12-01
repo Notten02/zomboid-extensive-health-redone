@@ -258,6 +258,27 @@ insulate("client files", function()
             end
         end
 
+        it("shows how far a treatment has come only to a character who can tell (name known, First Aid 6)", function()
+            local Data = require("ExtensiveHealthRedone/Medication/Data")
+            local ointment = Data.byId.AntibioticOintment
+            local state = {
+                knowledge = { diseases = {} },
+                conditions = { active = {} },
+                wounds = { parts = { UpperArm_R = { phase = "infected", stage = 1, left = 600 } } },
+                meds = { doses = {}, courses = {}, treating = { ["woundInfection:UpperArm_R"] = { progress = 0.2,
+                    need = 1 / 3, pending = {}, idle = 0, grace = 1440 } } },
+            }
+            local function shows(firstAid)
+                local text = table.concat(MedicationMenu.lines(state, ointment, nil, {}, firstAid), "\n")
+                return text:find("UI_EHR_Med_Tooltip_Treated|", 1, true) ~= nil
+            end
+            assert.is_false(shows(6))                   -- the name isn't known
+            state.knowledge.diseases.wound_infection = true
+            assert.is_false(shows(5))
+            assert.is_true(shows(6))
+            assert.is_true(shows(8))
+        end)
+
         it("refuses an IV drug without an IV kit, with the reason in red", function()
             local vanco = medItem(player, "ExtensiveHealth.IVVancomycin")
             local option = find(menuFor(vanco), "UI_EHR_MedAction_UseWithTier")
@@ -275,7 +296,7 @@ insulate("client files", function()
             player.inventory:Remove(vanco)
         end)
 
-        it("takes a course dose once through the action, then shows the course and refuses an early dose", function()
+        it("takes a course dose once through the action, then shows the next dose and refuses an early one", function()
             local tablets = medItem(player, "ExtensiveHealth.ColdFluTablets", 8)
             local option = find(menuFor(tablets), "UI_EHR_MedAction_UseWithTier")
             assert.is_false(option.notAvailable)
@@ -291,11 +312,13 @@ insulate("client files", function()
             assert.equal(7, tablets.uses)
             game.advance(1)
             local meds = Client.section(player, "meds")
-            assert.equal(1, meds.courses.ColdFluTablets.count)
+            assert.truthy(meds.doses.ColdFluTablets)
+            -- No cold yet: the dose waits in the body for one (Medication/Treatment).
+            assert.equal(1, #meds.treating.common_cold.pending)
             option = find(menuFor(tablets), "UI_EHR_MedAction_UseWithTier")
             assert.is_true(option.notAvailable)
             local text = option.toolTip.description
-            assert.truthy(text:find("UI_EHR_Med_Tooltip_Dose|1|8", 1, true))
+            assert.is_nil(text:find("UI_EHR_Med_Tooltip_Dose|", 1, true))
             assert.truthy(text:find("UI_EHR_Med_Tooltip_NextDoseIn|", 1, true))
             assert.truthy(text:find("<RGB:1,0.3,0.3> UI_EHR_Text_TheCurrentColdMedicineDoseIsStillActive", 1, true))
             player.inventory:Remove(tablets)
