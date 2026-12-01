@@ -73,6 +73,15 @@ function Inspect.lines(state, defs, username)
             round(course.count), med and round(med.doses) or "?"))
     end
 
+    local treating = state.meds.treating or {}
+    for _, key in ipairs(Tables.sortedKeys(treating)) do
+        local rec = treating[key]
+        if (rec.need or 0) > 0 then
+            add(Text.key("UI_EHR_Admin_InspectTreatment", Text.raw(key),
+                round(100 * math.min(1, (rec.progress or 0) / rec.need)), round(100 * rec.need)))
+        end
+    end
+
     add(Text.key("UI_EHR_Admin_InspectImmunity", round(state.immunity.score)))
     add(Text.key("UI_EHR_Admin_InspectKnox", knoxStatus(state)))
     add(Text.key("UI_EHR_Admin_InspectLogged"))

@@ -20,6 +20,7 @@ local Runtime = require "ExtensiveHealthRedone/Server/Runtime"
 local Items = require "ExtensiveHealthRedone/Server/Items"
 local Xp = require "ExtensiveHealthRedone/Server/Xp"
 local defs = require "ExtensiveHealthRedone/Conditions/Registry"
+local Treatment = require "ExtensiveHealthRedone/Medication/Treatment"
 local Supplies = require "ExtensiveHealthRedone/Data/MedicalSupplies"
 local StitchData = require("ExtensiveHealthRedone/Data/Wounds").stitch
 local Data = require "ExtensiveHealthRedone/Medication/Data"
@@ -270,13 +271,7 @@ Runtime.registry:register("debug.medication", {
             local meds = p.state.meds
             if args.action == "dose" and med then
                 return Doses.take(p, defs, med, { consumed = true }).result
-            elseif args.action == "finish" and med and meds.courses[med.id] then
-                local c = meds.courses[med.id]
-                c.count = med.doses
-                for _, hours in pairs(med.cures) do
-                    c.elapsed = math.max(c.elapsed, hours * 60)
-                end
-                p.dirty("meds")
+            elseif args.action == "finish" and med and Treatment.finish(p, defs, med) then
                 return "finishing"
             elseif args.action == "clear" then
                 p.state.meds = Schema.defaults().meds

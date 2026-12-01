@@ -39,7 +39,7 @@ The rules that bind EHR's own code bind an add-on too (see "Code layout" in the 
 
 | What | Call | Side | Notes |
 |---|---|---|---|
-| A medication | `MedData.register(fullType, entry)` (`Medication/Data`) | shared | The entry format is at the top of `Medication/Data`. `course = true` runs the doses as a course (interval, waste, abandon) without curing anything. |
+| A medication | `MedData.register(fullType, entry)` (`Medication/Data`) | shared | The entry format is at the top of `Medication/Data`. A drug with `cures` adds to the treatment of each condition it cures (`Medication/Treatment`): `doseShare`, `potency` and `window` tune how much a dose does and how fast. `course = true` runs the doses as a course (count, interval, waste, abandon) without curing anything. |
 | React to a dose | `Doses.onDose(fn(p, med, outcome))` (`Medication/Doses`) | shared | Called for every dose that counted, in the same step. |
 | A drug interaction | `Interactions.register(id, { a, b, line, effect, weakens })` (`Medication/Interactions`) | shared | `a` and `b` are medication categories. `effect(p)` runs once when both become active; `weakens = { category, factor }` scales the relief of that category's doses while both are active (activated charcoal halves antibiotics this way). |
 

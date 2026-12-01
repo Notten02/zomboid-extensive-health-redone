@@ -147,14 +147,18 @@ describe("monitor: conditions", function()
         assert.equal("UI_EHR_StageNumber(2)", render(r.detail))
     end)
 
-    it("says TREATING while a course cures it", function()
+    it("says TREATING with how much of the needed treatment is in", function()
         local s = state()
         s.knowledge.diseases.common_cold = true
         start(s, "common_cold", 2, 30)
-        s.meds.courses.ColdFluTablets = { count = 2, elapsed = 240, cured = {} }
+        s.meds.treating.common_cold = { progress = 0.2, need = 0.5, idle = 0, grace = 1440, last = "ColdFluTablets",
+            pending = { { med = "ColdFluTablets", left = 0.1, perMin = 0.001 } } }
         s.meds.doses.ColdFluTablets = { since = 60 }
         local r = row(build(s, { firstAid = 6 }), "common_cold")
-        assert.equal("UI_EHR_Status_Treating", r.status.key)
+        assert.equal("UI_EHR_Status_TreatingShare(40%)", render(r.status))
+        s.meds.treating.common_cold.pending = {}
+        s.meds.treating.common_cold.idle = 1440      -- the grace ran out: no longer treated
+        assert.equal("UI_EHR_Status_Untreated", row(build(s, { firstAid = 6 }), "common_cold").status.key)
     end)
 
     it("gives sepsis, cellulitis, tetanus and AHTR flyer knowledge", function()
@@ -231,21 +235,20 @@ describe("monitor: conditions", function()
 end)
 
 describe("monitor: medication", function()
-    it("shows a running course with its dose count and next dose, and the cure time once fully dosed", function()
+    it("shows a course drug's next dose, and how overdue it is while the treatment it fed still holds", function()
         local s = state()
-        s.meds.courses.ColdFluTablets = { count = 3, elapsed = 600, cured = {} }
         s.meds.doses.ColdFluTablets = { since = 60 }
         local r = build(s).medications[1]
         assert.equal("UI_EHR_Med_ColdFluTablets", r.name.key)
         assert.equal("UI_EHR_MedAction_Tier_OTC", r.tier.key)
-        assert.equal("UI_EHR_DoseCount(3,8)", render(r.doses))
+        assert.is_nil(r.doses)                       -- cures count per illness now, not per drug
         -- 4 h interval, 1 h since the last dose: the countdown runs to the full interval.
         assert.equal("UI_EHR_NextDoseLine(UI_EHR_Med_Tooltip_HoursMinutes(3,0))", render(r.schedule))
-        s.meds.courses.ColdFluTablets.count = 8
-        local done = build(s).medications[1]
-        assert.equal("UI_EHR_CourseComplete", done.schedule.key)
-        -- 28 h cure, 10 h elapsed.
-        assert.equal("UI_EHR_TimeToCureLine(UI_EHR_Med_Tooltip_HoursMinutes(18,0))", render(done.top))
+        s.meds.doses.ColdFluTablets = { since = 300 }
+        s.meds.treating.common_cold = { progress = 0.3, need = 1, pending = {}, idle = 60, grace = 1440,
+            last = "ColdFluTablets" }
+        assert.equal("UI_EHR_OverdueLine(UI_EHR_Med_Tooltip_HoursMinutes(1,0))",
+            render(build(s).medications[1].schedule))
     end)
 
     it("marks an overdue course dose", function()

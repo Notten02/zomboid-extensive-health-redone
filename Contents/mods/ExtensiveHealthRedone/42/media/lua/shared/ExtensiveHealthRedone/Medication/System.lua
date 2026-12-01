@@ -1,10 +1,12 @@
--- The medication simulation system (order 390, before the conditions so a course cures before the engine steps):
--- dose and course timers, timed effects and their crashes, side effects, overdose, the continuous effects of active
--- flags, and drug interactions. It also installs the treatment provider (Medication/Provider).
+-- The medication simulation system (order 390, before the conditions so a treatment cures before the engine steps):
+-- dose timers and supplement courses, the treatments working on illnesses (Medication/Treatment), timed effects and
+-- their crashes, side effects, overdose, the continuous effects of active flags, and drug interactions. It also
+-- installs the treatment provider (Medication/Provider).
 
 local Treatments = require "ExtensiveHealthRedone/Core/Treatments"
 local Provider = require "ExtensiveHealthRedone/Medication/Provider"
 local Doses = require "ExtensiveHealthRedone/Medication/Doses"
+local Treatment = require "ExtensiveHealthRedone/Medication/Treatment"
 local Effects = require "ExtensiveHealthRedone/Medication/Effects"
 local SideEffects = require "ExtensiveHealthRedone/Medication/SideEffects"
 local Overdose = require "ExtensiveHealthRedone/Medication/Overdose"
@@ -30,14 +32,15 @@ end
 function System.update(p, dt, defs)
     local meds = p.state.meds
     Doses.update(p, defs, dt)
+    local _, flags, categories = Provider.activeDoses(p.state)
+    Treatment.update(p, defs, dt, Interactions.weakened(categories))
     Effects.update(p, defs, dt)
     SideEffects.update(p, dt)
     Overdose.update(p, dt)
-    local _, flags, categories = Provider.activeDoses(p.state)
     flagEffects(p, flags)
     Interactions.update(p, categories)
     if not (Tables.isEmpty(meds.doses) and Tables.isEmpty(meds.courses) and Tables.isEmpty(meds.effects)
-            and Tables.isEmpty(meds.side)) or meds.overdose then
+            and Tables.isEmpty(meds.side) and Tables.isEmpty(meds.treating or {})) or meds.overdose then
         meds.syncIn = (meds.syncIn or System.SYNC_MINUTES) - dt
         if meds.syncIn <= 0 then
             meds.syncIn = System.SYNC_MINUTES

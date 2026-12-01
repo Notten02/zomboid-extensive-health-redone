@@ -12,6 +12,7 @@ local Effects = require("ExtensiveHealthRedone/Medication/Effects")
 local SideEffects = require("ExtensiveHealthRedone/Medication/SideEffects")
 local Interactions = require("ExtensiveHealthRedone/Medication/Interactions")
 local Overdose = require("ExtensiveHealthRedone/Medication/Overdose")
+local Treatment = require("ExtensiveHealthRedone/Medication/Treatment")
 local XpData = require("ExtensiveHealthRedone/Data/Xp")
 local Engine = require("ExtensiveHealthRedone/Conditions/Engine")
 local defs = require("ExtensiveHealthRedone/Conditions/Registry")
@@ -114,7 +115,7 @@ describe("medication database", function()
     end)
 
     it("has the intended course and cure times", function()
-        assert.equal(28, med("ExtensiveHealth.ColdFluTablets").cures.common_cold)
+        assert.equal(32, med("ExtensiveHealth.ColdFluTablets").cures.common_cold)
         assert.equal(8, med("ExtensiveHealth.ColdFluTablets").doses)
         assert.equal(48, med("ExtensiveHealth.AntiviralCapsules").cures.gastroenteritis)
         assert.equal(72, med("ExtensiveHealth.AntibioticOintment").cures.cellulitis)
@@ -127,12 +128,31 @@ describe("medication database", function()
         assert.is_true(med("Base.Pills").addiction)
         assert.is_nil(med("ExtensiveHealth.HomemadePainkillers").addiction)   -- not addictive
     end)
+
+    it("makes a full course of a course drug exactly its cure time, one dose's window after another", function()
+        for fullType, m in pairs(Data.byType) do
+            if Data.isCourse(m) and m.window == nil then
+                for id, hours in pairs(m.cures or {}) do
+                    assert.near(hours, m.doses * m.interval, 1e-9, fullType .. " " .. id)
+                end
+            end
+        end
+    end)
+
+    it("makes cheap and homemade drugs weaker: they take longer for a full cure", function()
+        local plant, broad = med("ExtensiveHealth.PlantBasedAntibiotics"), med("ExtensiveHealth.BroadSpectrumAntibiotics")
+        assert.near(72, Data.fullCureHours(broad, "sepsis"), 1e-9)
+        assert.near(120, Data.fullCureHours(plant, "sepsis"), 1e-9)
+        assert.near(72, Data.fullCureHours(med("ExtensiveHealth.PrescriptionAntibiotics"), "woundInfection"), 1e-9)
+        assert.near(96, Data.fullCureHours(med("Base.Antibiotics"), "woundInfection"), 1e-9)
+        assert.near(36, Data.fullCureHours(med("ExtensiveHealth.IVAntibiotics"), "sepsis"), 1e-9)
+    end)
 end)
 
 describe("dose courses", function()
-    it("cures the common cold after 8 doses over 28 hours, holding the stage meanwhile", function()
+    it("cures a stage-4 common cold with a full course of 8 doses over 32 hours, holding it meanwhile", function()
         local p = context()
-        infect(p, "common_cold")
+        infect(p, "common_cold", 4)
         local cold = "ExtensiveHealth.ColdFluTablets"
         for dose = 1, 8 do
             assert.equal("taken", take(p, cold).result)
@@ -141,9 +161,12 @@ describe("dose courses", function()
                 step(p, 4 * 60)
             end
         end
-        step(p, 1)
+        step(p, 4 * 60 - 1)
+        assert.truthy(p.state.conditions.active.common_cold)
+        step(p, 2)
         assert.is_nil(p.state.conditions.active.common_cold)
-        assert.is_nil(Doses.course(p.state, med(cold)))
+        assert.is_nil(p.state.meds.treating.common_cold)
+        assert.is_true(Sim.said(p, "UI_EHR_Med_Improving"))
         assert.is_true(Sim.said(p, "UI_EHR_Med_CourseCured"))
         assert.same({ "cure", "common_cold" }, p.xps[#p.xps])
     end)
@@ -163,7 +186,7 @@ describe("dose courses", function()
         local early = take(p, "ExtensiveHealth.AntiviralCapsules")
         assert.equal("wasted", early.result)
         assert.is_true(early.consume)
-        assert.equal(1, Doses.course(p.state, med("ExtensiveHealth.AntiviralCapsules")).count)
+        assert.equal(2, #p.state.meds.treating.common_cold.pending)     -- the tablet and the first capsule only
         assert.equal(2, p.state.meds.overdose.level)     -- 7 of 8 hours early: share 0.875
         -- The character says they overdosed, not that the dose was wasted.
         assert.is_true(Sim.said(p, "UI_EHR_Med_Overdosed"))
@@ -187,19 +210,18 @@ describe("dose courses", function()
     it("counts a course dose from 90% of its interval, and wastes one taken earlier", function()
         local p = context()
         infect(p, "cellulitis")
-        local ointment = "ExtensiveHealth.AntibioticOintment"      -- 8 h interval, wasted while active otherwise
+        local ointment = "ExtensiveHealth.AntibioticOintment"      -- 12 h interval, wasted while active otherwise
         take(p, ointment)
-        step(p, 408)                                                -- 6 h 48 min: 85 %
+        step(p, 612)                                                -- 10 h 12 min: 85 %
         assert.equal("UI_EHR_Text_TheCurrentOintmentDoseIsStillActiveMoreNowWillBe",
             Doses.wasteReason(p.state, med(ointment)))
-        assert.equal(24, Doses.countsIn(p.state, med(ointment)))     -- 90 % is 7 h 12 min
-        assert.equal(72, Doses.nextDoseIn(p.state, med(ointment)))   -- the shown countdown runs to the full 8 h
-        step(p, 30)                                                 -- 7 h 18 min: past 90 %
+        assert.equal(36, Doses.countsIn(p.state, med(ointment)))     -- 90 % is 10 h 48 min
+        assert.equal(108, Doses.nextDoseIn(p.state, med(ointment)))  -- the shown countdown runs to the full 12 h
+        step(p, 45)                                                 -- 10 h 57 min: past 90 %
         assert.is_nil(Doses.wasteReason(p.state, med(ointment)))
         assert.equal(0, Doses.countsIn(p.state, med(ointment)))
-        assert.equal(42, Doses.nextDoseIn(p.state, med(ointment)))
+        assert.equal(63, Doses.nextDoseIn(p.state, med(ointment)))
         assert.equal("taken", take(p, ointment).result)
-        assert.equal(2, Doses.course(p.state, med(ointment)).count)
 
         local antiviral = "ExtensiveHealth.AntiviralCapsules"       -- 8 h, on the overdose list
         take(p, antiviral)
@@ -210,7 +232,7 @@ describe("dose courses", function()
 
     it("counts every dose taken a few minutes ahead of the shown countdown, without an overdose", function()
         local p = context()
-        infect(p, "cellulitis")
+        infect(p, "cellulitis", 4)
         local antibiotics = med("ExtensiveHealth.PrescriptionAntibiotics")   -- 8 h, on the overdose list
         take(p, antibiotics.fullType)
         for dose = 2, 5 do
@@ -218,7 +240,8 @@ describe("dose courses", function()
             assert.equal(4, Doses.nextDoseIn(p.state, antibiotics))
             assert.is_nil(Doses.wasteReason(p.state, antibiotics))
             assert.equal("taken", take(p, antibiotics.fullType).result)
-            assert.equal(dose, Doses.course(p.state, antibiotics).count)
+            local rec = p.state.meds.treating.cellulitis
+            assert.near(dose / 9, rec.progress + Treatment.pendingSum(rec), 1e-9)   -- every dose counted
             assert.is_false(p.state.meds.overdose)
         end
         assert.is_nil(p.body.killed)
@@ -234,38 +257,42 @@ describe("dose courses", function()
         assert.is_true(Sim.said(p, "UI_EHR_Text_TheCaffeineIsStillActiveMoreWouldBeAVeryBadIdea"))
     end)
 
-    it("waits for the guide's cure time after the last dose", function()
+    it("cures once the last dose has worked off, refusing more once enough is on the way", function()
         local p = context()
-        infect(p, "cellulitis")
+        infect(p, "cellulitis", 4)
         local ointment = "ExtensiveHealth.AntibioticOintment"
         for dose = 1, 6 do
             take(p, ointment)
             if dose < 6 then
-                step(p, 8 * 60)
+                step(p, 12 * 60)
             end
         end
-        step(p, 60)                                   -- 41 h: every dose taken, 72 h not reached
+        step(p, 60)                                   -- 61 h: every dose taken, the last one still working
         assert.truthy(p.state.conditions.active.cellulitis)
         assert.is_true(p.treatment:curing("cellulitis"))
         assert.equal("UI_EHR_Med_AlreadyWorking", take(p, ointment).reason)
-        step(p, 31 * 60)
+        step(p, 11 * 60 + 1)
         assert.is_nil(p.state.conditions.active.cellulitis)
     end)
 
-    it("abandons a course a day after a missed dose", function()
+    it("holds a day after the last dose has worked off, then lets go and drains the treatment", function()
         local p = context()
-        infect(p, "common_cold")
+        infect(p, "common_cold", 4)
         take(p, "ExtensiveHealth.ColdFluTablets")
-        step(p, 4 * 60 + 24 * 60)
-        assert.truthy(Doses.course(p.state, med("ExtensiveHealth.ColdFluTablets")))
-        step(p, 2)
-        assert.is_nil(Doses.course(p.state, med("ExtensiveHealth.ColdFluTablets")))
+        step(p, 4 * 60 + 24 * 60 - 2)                 -- the tablet works off over 4 h, then a day's grace
+        assert.is_true(p.treatment:curing("common_cold"))
+        local rec = p.state.meds.treating.common_cold
+        assert.near(1 / 8, rec.progress, 1e-9)
+        step(p, 3)
         assert.is_false(p.treatment:curing("common_cold"))
+        assert.is_true(rec.progress < 1 / 8)
+        step(p, 6 * 60)                               -- 1/8 of a cure drains in 6 h
+        assert.is_nil(p.state.meds.treating.common_cold)
     end)
 
-    it("needs an IV kit for IV antibiotics, cures sepsis 36 hours later, and refuses a second dose meanwhile", function()
+    it("needs an IV kit for IV antibiotics, cures stage-4 sepsis 36 hours later, refusing a second dose", function()
         local p = context()
-        infect(p, "sepsis")
+        infect(p, "sepsis", 4)
         local iv = "ExtensiveHealth.IVAntibiotics"
         local refused = take(p, iv, { ctx = { supplies = { ivKit = false } } })
         assert.equal("UI_EHR_MedReason_RequiresIVKit", refused.reason)
@@ -321,12 +348,18 @@ describe("dose courses", function()
         assert.same({ "take", "treat" }, take(p, "ExtensiveHealth.CoughSyrup").xp)
     end)
 
-    it("steps wound infections down with vanilla antibiotics and counts painkillers toward addiction", function()
+    it("treats wound infections slowly with vanilla antibiotics and counts painkillers toward addiction", function()
         local p = context()
-        p.state.wounds.parts.Hand_R = { phase = "infected", stage = 2, left = 1000 }
+        p.state.wounds.parts.Hand_R = { phase = "infected", stage = 1, left = 1e6 }
         local outcome = take(p, "Base.Antibiotics", { consumed = true })
-        assert.equal(1, p.state.wounds.parts.Hand_R.stage)
         assert.same({ "take", "treat" }, outcome.xp)
+        for _ = 2, 4 do                               -- 4 pills of 1/12 make the third of a cure stage 1 needs
+            take(p, "Base.Antibiotics", { consumed = true })
+        end
+        step(p, 32 * 60 - 2)                          -- one pill's 8 h after another: no faster for taking them at once
+        assert.truthy(p.state.wounds.parts.Hand_R)
+        step(p, 3)
+        assert.is_nil(p.state.wounds.parts.Hand_R)
         take(p, "Base.Pills", { consumed = true })
         assert.equal(1, p.state.mind.painkiller.risk)
         take(p, "ExtensiveHealth.HomemadePainkillers")

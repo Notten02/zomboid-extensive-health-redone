@@ -84,7 +84,7 @@ insulate("single-player wiring: medication", function()
         Authority.run(doctor, "medication.take", { item = iv.id })
         assert.equal(0, doctor.inventory:count("ExtensiveHealth.IVAntibiotics"))
         assert.equal(0, doctor.inventory:count("ExtensiveHealth.HomemadeIVKit"))
-        assert.truthy(state(doctor).meds.courses.IVAntibiotics)
+        assert.truthy(state(doctor).meds.doses.IVAntibiotics)
     end)
 
     it("won't take a vanilla-route item or another player's item through the command", function()
@@ -115,8 +115,8 @@ insulate("single-player wiring: medication", function()
         Authority.run(doctor, "medication.take", { item = shot.id, target = "sp:1" })
         assert.equal(4, syringes.uses)
         assert.equal(0, doctor.inventory:count("ExtensiveHealth.TetanusAntitoxin"))
-        assert.truthy(state(patient).meds.courses.TetanusAntitoxin)
-        assert.is_nil(state(doctor).meds.courses.TetanusAntitoxin)
+        assert.truthy(state(patient).meds.doses.TetanusAntitoxin)
+        assert.is_nil(state(doctor).meds.doses.TetanusAntitoxin)
     end)
 
     it("gives vanilla pills to another player with consent: the doctor's pill, the patient's dose and effect", function()
@@ -156,15 +156,16 @@ insulate("single-player wiring: medication", function()
         doctor.inventory:Remove(caffeine)
     end)
 
-    it("gives vanilla antibiotics to another player: used up, a wound stage and vanilla's infection power", function()
+    it("gives vanilla antibiotics to another player: used up, treating the wound, and vanilla's infection power", function()
         state(patient).wounds.parts.Hand_R = { phase = "infected", stage = 2, left = 1000 }
         local antibiotics = doctor.inventory:add("Base.Antibiotics", { food = true, infectionPower = 50 })
         allow(antibiotics)
         assert.is_true(Authority.run(doctor, "medication.give", { item = antibiotics.id, target = "sp:1" }))
         assert.equal(0, doctor.inventory:count("Base.Antibiotics"))
-        assert.equal(1, state(patient).wounds.parts.Hand_R.stage)
+        assert.truthy(state(patient).meds.treating["woundInfection:Hand_R"])
         assert.equal(50, patient:getReduceInfectionPower())
         state(patient).wounds.parts.Hand_R = nil
+        state(patient).meds.treating["woundInfection:Hand_R"] = nil
     end)
 
     it("refuses to give a tea to someone else", function()
@@ -208,8 +209,8 @@ insulate("single-player wiring: medication", function()
         assert.equal("betaBlocker", effects.sleepBy)
     end)
 
-    it("cures a cold with a full course through the simulation and awards the cure XP", function()
-        state(patient).conditions.active.common_cold = { stage = 2, left = 1e6, len = {}, duration = 0, extra = 0,
+    it("cures a stage-4 cold with a full course through the simulation and awards the cure XP", function()
+        state(patient).conditions.active.common_cold = { stage = 4, left = 1e6, len = {}, duration = 0, extra = 0,
             severity = 1, data = {} }
         local xpBefore = game.xp.patient or 0
         local tablets = patient.inventory:add("ExtensiveHealth.ColdFluTablets", { uses = 12 })
@@ -221,7 +222,7 @@ insulate("single-player wiring: medication", function()
             end
         end
         assert.equal(4, tablets.uses)
-        game.advance(2)
+        game.advance(4 * 60 + 2)                      -- the last tablet works off over its 4 h
         assert.is_nil(state(patient).conditions.active.common_cold)
         assert.is_nil(Client.section(patient, "conditions").active.common_cold)
         assert.equal(xpBefore + 5 * 8 + 3 * 8 + 20, game.xp.patient)

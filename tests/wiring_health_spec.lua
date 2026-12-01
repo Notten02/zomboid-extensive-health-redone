@@ -152,12 +152,15 @@ insulate("single-player wiring: blood and wounds", function()
         hand.flags, hand.infected = {}, false
     end)
 
-    it("lowers infected wounds a stage when vanilla antibiotics are eaten", function()
+    it("starts treating infected wounds when vanilla antibiotics are eaten", function()
         state(doctor).wounds.parts.Hand_R = { phase = "infected", stage = 2, left = 1000 }
         local pill = doctor.inventory:add("Base.Antibiotics")
         ISEatFoodAction.complete({ character = doctor, item = pill })
-        assert.equal(1, state(doctor).wounds.parts.Hand_R.stage)
+        local rec = state(doctor).meds.treating["woundInfection:Hand_R"]
+        assert.near(1 / 12, rec.pending[1].left, 1e-9)
         state(doctor).wounds.parts.Hand_R = nil
+        state(doctor).meds.treating["woundInfection:Hand_R"] = nil
+        state(doctor).meds.doses.Antibiotics = nil
     end)
 
     it("refuses food on the server while tetanus locks the jaw, but not drinks", function()

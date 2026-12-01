@@ -1,33 +1,35 @@
--- Taking a dose, and dose courses: the one set of rules for every medication, whichever way it is taken (our
--- inventory action, a vanilla pill or eat action, or given by another player). Pure: the server adapter
--- (Server/Medication) looks up items and supplies, then consumes what the outcome says.
+-- Taking a dose: the one set of rules for every medication, whichever way it is taken (our inventory action, a vanilla
+-- pill or eat action, or given by another player). Pure: the server adapter (Server/Medication) looks up items and
+-- supplies, then consumes what the outcome says. What a dose does against an illness is Medication/Treatment's.
 --
 -- State, state.meds (Core/Schema):
 --   doses[medId]   = { since = minutes since the last dose }
---   courses[medId] = { count = doses that counted, elapsed = minutes since the first dose, cured = { [id] = true } }
+--   treating       the illnesses being treated (Medication/Treatment)
+--   courses[medId] = { count = doses that counted, elapsed = minutes since the first dose } for add-on supplements
+--                    registered with course = true (no cures)
 --   effects, side, overdose, pairs   (Medication/Effects, SideEffects, Overdose, Interactions)
 --   xpCooldown[medId] = minutes until taking it gives First Aid XP again
 --
 -- Rules:
---   * A course (doses > 1) counts a dose once 90 % of its interval has passed since the last one (Data.DUE_SHARE).
---     An earlier dose is wasted (consumed, no effect); on the overdose list it also overdoses, and the character
---     says they overdosed instead of that the dose was wasted. Some drugs refuse a dose while the last one is active
---     instead (med.early = "refuse"); a dose a vanilla action already consumed can't be refused, so it is wasted.
+--   * The dose clock. A course drug (doses > 1) can be taken again from 90 % of its interval after its last dose
+--     (Data.DUE_SHARE). Systemic drugs (not creams) of one category share the clock when either drug is on the
+--     overdose list: a dose while another one is inside 90 % of its window (Data.window) is early too. An early dose
+--     is wasted (consumed, no effect); when either drug is on the overdose list it also overdoses, and the character
+--     says they overdosed instead of that the dose was wasted. Some drugs refuse their own early dose instead
+--     (med.early = "refuse"); a dose a vanilla action already consumed can't be refused, so it is wasted.
 --     The countdown the player sees (Doses.nextDoseIn) runs to the full interval, so the last 10 % is a hidden
 --     allowance for a dose taken a little ahead of the shown time.
---   * A course cures once every dose is taken and its cure time has passed since the first dose; a single-dose cure
---     cures that long after the dose. Meanwhile the condition holds its stage (p.treatment:curing, Conditions/Engine).
---   * A course whose next dose is more than max(24, min(72, 3 x interval)) hours overdue is abandoned.
---   * While a cure is running with every dose taken, more doses of that drug are refused ("already working").
---   * A drug registered with course = true (add-on supplements) runs as a course without curing anything: the course
---     ends once every dose is in. Doses.onDose listeners hear every dose that counted.
+--   * A dose of a drug that cures something goes to work on the illness (Treatment.deposit). When every case it cures
+--     already has enough treatment in or on the way, more is refused ("already working").
+--   * A drug registered with course = true (add-on supplements) runs as a course: the course ends once every dose is
+--     in, or when its next dose is more than max(24, min(72, 3 x interval)) hours overdue. Doses.onDose listeners hear
+--     every dose that counted.
 
 local Data = require "ExtensiveHealthRedone/Medication/Data"
 local Effects = require "ExtensiveHealthRedone/Medication/Effects"
 local SideEffects = require "ExtensiveHealthRedone/Medication/SideEffects"
 local Overdose = require "ExtensiveHealthRedone/Medication/Overdose"
-local Engine = require "ExtensiveHealthRedone/Conditions/Engine"
-local Infection = require "ExtensiveHealthRedone/Wounds/Infection"
+local Treatment = require "ExtensiveHealthRedone/Medication/Treatment"
 local Addiction = require "ExtensiveHealthRedone/Diseases/Mind/Addiction"
 local Tables = require "ExtensiveHealthRedone/Core/Tables"
 
@@ -71,6 +73,7 @@ function Doses.dose(state, med)
     return state.meds.doses[med.id]
 end
 
+-- An add-on supplement's course, or nil.
 function Doses.course(state, med)
     return state.meds.courses[med.id]
 end
@@ -81,43 +84,61 @@ function Doses.isActive(state, med)
     return d ~= nil and d.since < minutes(med.active)
 end
 
--- A course is running and has every dose it needs (only its cure time is left).
-local function fullyDosed(state, med)
-    local c = state.meds.courses[med.id]
-    return c ~= nil and c.count >= med.doses
+-- Does a dose of `other` still in the system hold back a dose of med (the dose clock)?
+local function holdsBack(other, med)
+    if other.id == med.id then
+        return Data.isCourse(med)
+    end
+    return other.category ~= nil and other.category == med.category and Data.systemic(other) and Data.systemic(med)
+        and (other.overdose == true or med.overdose == true)
 end
 
--- Minutes until `share` of the interval has passed since the last course dose (0 = already there); nil when the drug
--- isn't on a course or the course needs no more doses.
-local function untilShare(state, med, share)
-    if not Data.isCourse(med) then
+-- The dose that holds med back longest: the drug, its dose, and the minutes until `share` of its window has passed
+-- (0 = already there). nil when nothing holds it back. Another drug only counts while inside its window.
+local function holder(state, med, share)
+    local doses = state.meds.doses
+    local found, foundDose, wait
+    for _, id in ipairs(Tables.sortedKeys(doses)) do
+        local other = Data.byId[id]
+        local d = doses[id]
+        if other and holdsBack(other, med) then
+            local window = minutes(Data.window(other))
+            if other.id == med.id or d.since < window then
+                local w = window * share - d.since
+                if not wait or w > wait then
+                    found, foundDose, wait = other, d, w
+                end
+            end
+        end
+    end
+    if not found then
         return nil
     end
-    local c = state.meds.courses[med.id]
-    local d = state.meds.doses[med.id]
-    if not c or not d or c.count >= med.doses then
-        return nil
-    end
-    return math.max(0, minutes(med.interval) * share - d.since)
+    return found, foundDose, math.max(0, wait)
 end
 
--- Minutes until the next course dose is due as the label says, the full interval (0 = due now); nil when the drug
--- isn't on a course. This is the countdown the player sees. A dose already counts a little earlier (countsIn), so
--- one taken slightly ahead of the shown time is fine.
+-- Minutes until the next dose is due as the label says, the full interval (0 = due now); nil when no dose holds it
+-- back. This is the countdown the player sees. A dose already counts a little earlier (countsIn), so one taken
+-- slightly ahead of the shown time is fine.
 function Doses.nextDoseIn(state, med)
-    return untilShare(state, med, 1)
+    local _, _, wait = holder(state, med, 1)
+    return wait
 end
 
--- Minutes until the next course dose counts, 90 % of the interval (0 = it counts now); nil when the drug isn't on a
--- course. Not shown to the player.
+-- Minutes until the next dose counts, 90 % of the interval (0 = it counts now); nil when no dose holds it back. Not
+-- shown to the player.
 function Doses.countsIn(state, med)
-    return untilShare(state, med, Data.DUE_SHARE)
+    local _, _, wait = holder(state, med, Data.DUE_SHARE)
+    return wait
 end
 
--- A course dose now would be early (before 90 % of the interval).
-local function earlyCourseDose(state, med)
-    local wait = Doses.countsIn(state, med)
-    return wait ~= nil and wait > 0
+-- A dose now would be early: the drug (med itself or another of its category) and its dose that hold it back, or nil.
+local function earlyDose(state, med)
+    local other, d, wait = holder(state, med, Data.DUE_SHARE)
+    if other and wait > 0 then
+        return other, d
+    end
+    return nil
 end
 
 -- Why a dose would be refused now, or nil. ctx: { supplies = { syringe = bool, ivKit = bool }, wound = bool,
@@ -133,11 +154,14 @@ function Doses.refusal(state, med, ctx)
     if med.needsWound and ctx.wound == false then
         return "UI_EHR_MedReason_RequiresActiveWound"
     end
-    if Data.curesAnything(med) and fullyDosed(state, med) then
+    if Data.curesAnything(med) and Treatment.satisfied(state, med) then
         return "UI_EHR_Med_AlreadyWorking"
     end
-    if med.early == "refuse" and Doses.isActive(state, med) and (not Data.isCourse(med) or earlyCourseDose(state, med)) then
-        return med.earlyLine or "UI_EHR_MedReason_DoseActive"
+    if med.early == "refuse" and Doses.isActive(state, med) then
+        local other = earlyDose(state, med)
+        if not Data.isCourse(med) or (other and other.id == med.id) then
+            return med.earlyLine or "UI_EHR_MedReason_DoseActive"
+        end
     end
     local supplies = ctx.supplies or {}
     if med.supply == "ivKit" and supplies.ivKit == false then
@@ -150,10 +174,11 @@ end
 
 -- A dose taken now would be wasted (consumed for nothing), or nil.
 function Doses.wasteReason(state, med)
-    if earlyCourseDose(state, med) then
-        return med.earlyLine or "UI_EHR_Med_DoseWasted"
+    local other = earlyDose(state, med)
+    if other then
+        return (other.id == med.id and med.earlyLine) or "UI_EHR_Med_DoseWasted"
     end
-    -- Course drugs follow the course rule above only; this is for teas taken again while the last one works.
+    -- Course drugs follow the dose clock above only; this is for teas taken again while the last one works.
     if med.early == "waste" and not Data.isCourse(med) and Doses.isActive(state, med) then
         return med.earlyLine or "UI_EHR_Med_DoseWasted"
     end
@@ -163,10 +188,11 @@ end
 -- A wasted dose. The character says why (line), unless the dose overdoses: then they say that instead
 -- (Overdose.apply).
 local function wasted(p, med, line)
-    if med.overdose and earlyCourseDose(p.state, med) then
-        -- How early, as a share of the whole interval.
-        local since = p.state.meds.doses[med.id].since
-        local share = math.max(0, minutes(med.interval) - since) / math.max(1, minutes(med.interval))
+    local other, d = earlyDose(p.state, med)
+    if other and d and (med.overdose or other.overdose) then
+        -- How early, as a share of the window of the dose still in the system.
+        local window = math.max(1, minutes(Data.window(other)))
+        local share = math.max(0, window - d.since) / window
         Overdose.apply(p, share)
     else
         p.say(line)
@@ -212,8 +238,11 @@ function Doses.take(p, defs, med, opts)
         if c then
             c.count = c.count + 1
         else
-            meds.courses[med.id] = { count = 1, elapsed = 0, cured = {} }
+            meds.courses[med.id] = { count = 1, elapsed = 0 }
         end
+    end
+    if Data.curesAnything(med) and Treatment.deposit(p, defs, med) then
+        treated = true
     end
     for stat, amount in pairs(med.now or {}) do
         p.stats:addF(stat, "med:" .. med.id, amount)
@@ -223,9 +252,6 @@ function Doses.take(p, defs, med, opts)
     end
     for _, id in ipairs(med.side or {}) do
         SideEffects.start(p, id)
-    end
-    if med.woundStep and Infection.antibiotics(p) > 0 then
-        treated = true
     end
     if med.addiction then
         Addiction.recordDose(p, defs, med.fullType)
@@ -246,23 +272,18 @@ function Doses.take(p, defs, med, opts)
     return taken(p, med, { result = "taken", consume = true, supply = med.supply ~= nil, xp = xp })
 end
 
-local function cure(p, defs, id)
-    if id == "woundInfection" then
-        if Doses.conditionActive(p.state, id) then
-            Infection.cureAll(p)
-            if p.xp then
-                p.xp("cure", id)
-            end
-            return true
-        end
-        return false
+-- How long a dose is remembered: while it is active or its interval runs, and for a curative drug as long as the
+-- treatment it last fed is still holding (so the monitor can say a dose is overdue).
+local function remembered(state, med, d)
+    if d.since <= math.max(minutes(med.active), minutes(med.interval)) then
+        return true
     end
-    return Engine.cure(p, defs, id, "cured")
+    return Data.curesAnything(med) and Treatment.lastFedBy(state, med.id)
 end
 
--- Advances doses and courses by dt minutes: cures what is due, abandons courses that went too long without a dose,
--- forgets old doses.
-function Doses.update(p, defs, dt)
+-- Advances doses and supplement courses by dt minutes: ends courses that are complete or went too long without a
+-- dose, forgets old doses.
+function Doses.update(p, _, dt)
     local meds = p.state.meds
     for _, id in ipairs(Tables.sortedKeys(meds.xpCooldown)) do
         local left = meds.xpCooldown[id] - dt
@@ -279,35 +300,10 @@ function Doses.update(p, defs, dt)
             meds.courses[id] = nil
         else
             c.elapsed = c.elapsed + dt
-            local finished = true
-            local curedAny = false
-            if c.count >= med.doses then
-                for _, cond in ipairs(Tables.sortedKeys(med.cures or {})) do
-                    if not c.cured[cond] then
-                        if c.elapsed >= minutes(med.cures[cond]) then
-                            c.cured[cond] = true
-                            p.dirty("meds")
-                            if cure(p, defs, cond) then
-                                curedAny = true
-                            end
-                        else
-                            finished = false
-                        end
-                    end
-                end
-            else
-                finished = false
-                if d and d.since > minutes(med.interval + Data.abandonHours(med.interval)) then
-                    finished = true
-                end
-            end
-            if curedAny then
-                p.say("UI_EHR_Med_CourseCured")
-            end
+            local finished = c.count >= med.doses
+                or (d ~= nil and d.since > minutes(med.interval + Data.abandonHours(med.interval)))
             if finished then
                 meds.courses[id] = nil
-            end
-            if curedAny or finished then
                 p.dirty("meds")
             end
         end
@@ -315,28 +311,16 @@ function Doses.update(p, defs, dt)
     for _, id in ipairs(Tables.sortedKeys(meds.doses)) do
         local med = Data.byId[id]
         local d = meds.doses[id]
-        if not med or (not meds.courses[id] and d.since > math.max(minutes(med.active), minutes(med.interval))) then
+        if not med or (not meds.courses[id] and not remembered(p.state, med, d)) then
             meds.doses[id] = nil
             p.dirty("meds")
         end
     end
 end
 
--- Conditions a running course or single-dose cure is curing: { [conditionId] = true }.
+-- Conditions being treated: { [conditionId] = true }.
 function Doses.curing(state)
-    local set = {}
-    for id, c in pairs(state.meds.courses) do
-        local med = Data.byId[id]
-        if med then
-            for cond in pairs(med.cures or {}) do
-
-                if not c.cured[cond] then
-                    set[cond] = true
-                end
-            end
-        end
-    end
-    return set
+    return Treatment.curingSet(state)
 end
 
 return Doses

@@ -10,8 +10,16 @@
 --   tier        0 basic, 1 OTC, 2 prescription, 3 clinical; the tier relief (TIER_RELIEF) it gives what it treats
 --   active      hours a dose stays active (relief, flags, interactions)
 --   interval    hours between course doses; doses = doses in a course (default 1)
---   cures       { [conditionId] = hours }: with doses > 1, a course cures once every dose is taken and that long has
---               passed since its first dose; a single-dose cure cures that long after the dose
+--   cures       { [conditionId] = hours }: the condition's treatment (Medication/Treatment). Each dose adds its share
+--               of a cure (doseShare x potency) to every active case of the condition, worked off over the dose's
+--               window. A full course from nothing is one whole cure; a milder stage needs less. For a course drug
+--               the hours are the full course (doses x interval, checked by the specs); for a single-dose drug they
+--               are its window
+--   doseShare   share of a cure one dose gives at potency 1 (default 1 / doses)
+--   potency     how strong it is: a number, or { [conditionId] = n }, default 1. Cheap and homemade drugs are
+--               weaker: each dose counts for less, so they need more doses
+--   window      hours a dose works off its share (default the interval for a course drug, else the cure hours); also
+--               how long it counts as in the system for the shared dose clock below
 --   treats      condition ids that get the tier relief and the specific relief (cures are added to them)
 --   relief      { [symptom] = 0-1 } specific relief while active; reliefFor = { [conditionId] = { [symptom] = n } }
 --   flags       effects active while a dose is: sleepAid, sleepTea, analgesic, antiseptic, antipsychotic,
@@ -22,7 +30,9 @@
 --   early       what a dose does while the previous one is active and not due: "refuse" or "waste". Course doses
 --               taken before their interval are always wasted
 --   earlyLine   what the character says then
---   overdose    an early dose overdoses (Medication/Overdose)
+--   overdose    an early dose overdoses (Medication/Overdose). Systemic drugs (not creams) of one category share a
+--               dose clock: a dose while another drug of the category is still due counts as early when either is
+--               on the overdose list (Medication/Doses)
 --   supply      "syringe" or "ivKit": one is used from the giver's inventory
 --   needsWound  only with an open wound; needs = condition that must be active (ice pack: heat stroke)
 --   option      a sandbox option that must not be false (refused otherwise, Medication/Doses)
@@ -31,8 +41,7 @@
 --   remote      false: can't be given to another player (of vanilla-route items only Data.giveVanilla can be)
 --   silent      no line and no First Aid XP (everyday drinks: tea, water)
 --   line        what the character says on a dose
---   woundStep   vanilla antibiotics: infected wounds drop one stage per dose (Wounds/Infection.antibiotics)
---   course      true: doses run as a course (interval, waste, abandon) even without cures (add-on supplements)
+--   course      true: doses run as a course (count, interval, waste, abandon) without cures (add-on supplements)
 
 local Tables = require "ExtensiveHealthRedone/Core/Tables"
 
@@ -63,10 +72,16 @@ Data.ROUTES = {
 -- A course dose counts from this share of its interval on. Earlier, it is wasted, and on the overdose list it
 -- overdoses. The player's countdown runs to the full interval (Doses.nextDoseIn), so the rest is a hidden allowance.
 Data.DUE_SHARE = 0.9
--- A course whose next dose is this late (past due) is abandoned: max(24, min(72, 3 x interval)) hours.
+-- A course whose next dose is this late (past due) is abandoned: max(24, min(72, 3 x interval)) hours. A treatment
+-- keeps holding its condition this long after its last dose has worked off (Medication/Treatment).
 function Data.abandonHours(interval)
     return math.max(24, math.min(72, 3 * interval))
 end
+
+-- Treatment (Medication/Treatment): the share of the needed treatment that must be in before the stage starts to
+-- step down, and how fast built-up treatment drains once it lapses (a whole cure's worth in DECAY_HOURS).
+Data.STEP_DELAY = 0.25
+Data.DECAY_HOURS = 48
 
 local T = "UI_EHR_Text_"
 
@@ -104,12 +119,13 @@ M["Base.PillsBeta"] = {
     active = 2, flags = { "betaBlocker" }, category = "betaBlocker",
     line = T .. "YouTakeBetaBlockersYourHeartRateStabilizes",
 }
--- Vanilla's single-dose food item: one wound-infection stage per dose and minor help for
--- sepsis and pneumonia.
+-- Vanilla's food item: a weak antibiotic. Each pill is 1/12 of a wound-infection cure (doseShare 1/6 at potency
+-- 0.5), worked off over 8 h; minor help for sepsis and pneumonia.
 M["Base.Antibiotics"] = {
     id = "Antibiotics", name = "UI_EHR_Med_Antibiotics", route = "pill", vanilla = "eat", tier = 0,
     active = 4, treats = { "pneumonia", "cellulitis", "gangrene" }, reliefFor = { sepsis = { fever = 0.15 } },
-    woundStep = true, flags = { "antibiotic" }, category = "antibiotic",
+    cures = { woundInfection = 8 }, doseShare = 1 / 6, potency = 0.5, window = 8,
+    flags = { "antibiotic" }, category = "antibiotic",
     line = T .. "YouTakeTheAntibioticsTheyProvideMinorRelief",
 }
 -- Vanilla tea (food, and the Tea fluid: see Server/Medication) only counts as tea before sleeping.
@@ -130,14 +146,15 @@ M["Fluid.Water"] = {
 
 M["ExtensiveHealth.ColdFluTablets"] = {
     id = "ColdFluTablets", name = "UI_EHR_Med_ColdFluTablets", route = "pill", tier = 1,
-    active = 4, interval = 4, doses = 8, cures = { common_cold = 28 }, relief = { fever = 0.35, fatigue = 0.30,
+    active = 4, interval = 4, doses = 8, cures = { common_cold = 32 }, relief = { fever = 0.35, fatigue = 0.30,
         pain = 0.25 },
     early = "refuse", earlyLine = T .. "TheCurrentColdMedicineDoseIsStillActive", category = "coldFlu",
     line = T .. "YouTakeTheColdFluTabletsTheColdShouldStart",
 }
 M["ExtensiveHealth.CommonColdTea"] = {
     id = "CommonColdTea", name = "UI_EHR_Med_HerbalTea", route = "liquid", vanilla = "eat", tier = 1,
-    active = 4, interval = 4, doses = 8, cures = { common_cold = 28 }, relief = { fever = 0.25, fatigue = 0.20,
+    active = 4, interval = 4, doses = 8, cures = { common_cold = 32 }, potency = 0.6,
+    relief = { fever = 0.25, fatigue = 0.20,
         pain = 0.15 },
     flags = { "sleepTea" }, effects = { { id = "hydration", hours = 0.35, now = 0.04, extra = 0.08, rate = 0.25 } },
     early = "waste", earlyLine = T .. "TheHerbalTeaDoseIsStillActive", remote = false,
@@ -328,24 +345,24 @@ M["ExtensiveHealth.PrescriptionAntibiotics"] = {
 local BROAD = { woundInfection = 72, sepsis = 72, pneumonia = 72, cellulitis = 72, dysentery = 72, gangrene = 72 }
 M["ExtensiveHealth.BroadSpectrumAntibiotics"] = {
     id = "BroadSpectrumAntibiotics", name = "UI_EHR_Med_BroadSpectrumAntibiotics", route = "pill", tier = 2,
-    active = 8, interval = 8, doses = 6, cures = BROAD, overdose = true, flags = { "antibiotic" },
+    active = 12, interval = 12, doses = 6, cures = BROAD, overdose = true, flags = { "antibiotic" },
     category = "antibiotic", line = T .. "YouTakeBroadSpectrumAntibioticsTheyFightMultiple",
 }
 M["ExtensiveHealth.PlantBasedAntibiotics"] = {
     id = "PlantBasedAntibiotics", name = "UI_EHR_Med_PlantBasedAntibiotics", route = "pill", tier = 2,
-    active = 8, interval = 8, doses = 6, cures = BROAD, overdose = true, flags = { "antibiotic" },
+    active = 12, interval = 12, doses = 6, cures = BROAD, potency = 0.6, overdose = true, flags = { "antibiotic" },
     category = "antibiotic", line = T .. "YouTakePlantBasedAntibioticsTheyShouldHelpFight",
 }
 -- Topical: never suppresses immunity (IS "Antibiotic Suppression").
 M["ExtensiveHealth.AntibioticOintment"] = {
     id = "AntibioticOintment", name = "UI_EHR_Med_AntibioticOintment", route = "cream", tier = 2,
-    active = 8, interval = 8, doses = 6, cures = { woundInfection = 72, cellulitis = 72 },
+    active = 12, interval = 12, doses = 6, cures = { woundInfection = 72, cellulitis = 72 },
     early = "waste", earlyLine = T .. "TheCurrentOintmentDoseIsStillActiveMoreNowWillBe", category = "antibiotic",
     line = T .. "YouApplyAntibioticOintmentToTheInfectedArea",
 }
 M["ExtensiveHealth.HomemadeAntibioticOintment"] = {
     id = "HomemadeAntibioticOintment", name = "UI_EHR_Med_HomemadeAntibioticOintment", route = "cream", tier = 2,
-    active = 8, interval = 8, doses = 6, cures = { woundInfection = 72, cellulitis = 72 },
+    active = 12, interval = 12, doses = 6, cures = { woundInfection = 72, cellulitis = 72 }, potency = 0.6,
     early = "waste", earlyLine = T .. "TheCurrentOintmentDoseIsStillActiveMoreNowWillBe", category = "antibiotic",
     line = T .. "YouApplyHomemadeAntibioticOintmentToTheInfected",
 }
@@ -362,7 +379,7 @@ M["ExtensiveHealth.ActivatedCharcoal"] = {
 }
 M["ExtensiveHealth.HomeMadeActivatedCharcoal"] = {
     id = "HomemadeActivatedCharcoal", name = "UI_EHR_Med_HomemadeActivatedCharcoal", route = "pill", tier = 2,
-    active = 4, cures = { food_poisoning = 6, toxin_poisoning = 12 }, category = "charcoal",
+    active = 4, cures = { food_poisoning = 6, toxin_poisoning = 12 }, potency = 0.6, category = "charcoal",
     line = T .. "YouSwallowHomemadeActivatedCharcoalItAbsorbsThe",
 }
 M["ExtensiveHealth.AntiparasiticPills"] = {
@@ -380,7 +397,7 @@ M["ExtensiveHealth.TopicalPermethrin"] = {
 }
 M["ExtensiveHealth.HomemadeTopicalPermethrin"] = {
     id = "HomemadeTopicalPermethrin", name = "UI_EHR_Med_HomemadeTopicalPermethrin", route = "cream", tier = 2,
-    active = 12, interval = 12, doses = 6, cures = { hyperkeratotic_scabies = 72 },
+    active = 12, interval = 12, doses = 6, cures = { hyperkeratotic_scabies = 72 }, potency = 0.6,
     relief = { pain = 0.45, fever = 0.30, healthDrain = 0.65 },
     early = "waste", earlyLine = T .. "TheCurrentPermethrinDoseIsStillActiveMoreNowWill", category = "antiparasitic",
     line = T .. "YouApplyHomemadeTopicalPermethrinTheMitesShould",
@@ -435,7 +452,7 @@ M["ExtensiveHealth.CorticosteroidInjection"] = {
 }
 M["ExtensiveHealth.RespiratorySupportKit"] = {
     id = "RespiratorySupportKit", name = "UI_EHR_Med_RespiratorySupportKit", route = "inhaler", tier = 3,
-    active = 3, interval = 3, doses = 3, cures = { corpse_sickness = 6 },
+    active = 3, interval = 2, doses = 3, cures = { corpse_sickness = 6 },
     relief = { breathingDifficulty = 0.80, dizziness = 0.50, nausea = 0.35, weakness = 0.35 },
     early = "refuse", earlyLine = T .. "TheCurrentRespiratorySupportDoseIsStillActive",
     category = "respiratorySupport", line = T .. "YouUseTheRespiratorySupportKitFreshOxygenAnd",
@@ -600,10 +617,59 @@ function Data.curesAnything(med)
     return false
 end
 
--- Doses are tracked as a course (count, elapsed; Medication/Doses): drugs that cure something, and add-on drugs
--- registered with course = true.
+-- Doses are tracked as a course (count, elapsed; Medication/Doses): add-on drugs registered with course = true. Cures
+-- are tracked by the condition instead (Medication/Treatment).
 function Data.tracksCourse(med)
-    return med.course == true or Data.curesAnything(med)
+    return med.course == true
+end
+
+-- Taken into the body (a pill, drink, injection, IV), not put on the skin. Only systemic drugs share a dose clock.
+function Data.systemic(med)
+    return med.route ~= "cream"
+end
+
+-- Hours a dose counts as in the system for the dose clock: the course interval, else its window, else how long it
+-- stays active.
+function Data.window(med)
+    if med.interval and med.interval > 0 then
+        return med.interval
+    end
+    return med.window or med.active or 0
+end
+
+-- Share of a cure one dose gives at potency 1.
+function Data.doseShare(med)
+    return med.doseShare or 1 / med.doses
+end
+
+-- How strong the drug is against a condition (1 = a full course is a full cure).
+function Data.potency(med, conditionId)
+    local p = med.potency
+    if type(p) == "table" then
+        return p[conditionId] or 1
+    end
+    return p or 1
+end
+
+-- Hours one dose works off its share against a condition.
+function Data.doseWindow(med, conditionId)
+    if med.window then
+        return med.window
+    end
+    if Data.isCourse(med) then
+        return med.interval
+    end
+    return (med.cures and med.cures[conditionId]) or med.active or 1
+end
+
+-- Hours of continuous treatment with this drug alone that cure the worst stage of a condition (no stacking: one
+-- dose's window after another).
+function Data.fullCureHours(med, conditionId)
+    local perDose = Data.doseShare(med) * Data.potency(med, conditionId)
+    if perDose <= 0 then
+        return math.huge
+    end
+    return Data.doseWindow(med, conditionId) / perDose
 end
 
 return Data

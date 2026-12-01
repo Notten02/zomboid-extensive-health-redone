@@ -83,13 +83,15 @@ function ItemInfo.conditionName(id)
     return Text.key((def and def.name) or EXTRA_NAMES[id] or id)
 end
 
--- "Sepsis: 24h" for each condition a medication cures, in target order.
+-- "Sepsis: 24h" for each condition a medication cures, in target order: the hours of this drug alone that cure the
+-- worst stage (Data.fullCureHours: weaker drugs take longer; milder stages need less).
 function ItemInfo.cureTimes(med)
     local list = {}
     local cures = med.cures or {}
     for _, id in ipairs(med.targets) do
         if cures[id] then
-            list[#list + 1] = Text.key("UI_EHR_MedAction_DiseaseHours", ItemInfo.conditionName(id), cures[id])
+            local hours = math.floor(Data.fullCureHours(med, id) + 0.5)
+            list[#list + 1] = Text.key("UI_EHR_MedAction_DiseaseHours", ItemInfo.conditionName(id), hours)
         end
     end
     return list

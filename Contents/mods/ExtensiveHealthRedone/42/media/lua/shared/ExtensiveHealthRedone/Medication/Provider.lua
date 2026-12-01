@@ -1,7 +1,8 @@
 -- The treatment provider (Core/Treatments): what active medication does for a condition, read from state.meds.
 -- Installed by Medication/System; every disease and wound module asks it through p.treatment.
 --
---   curing(id)            a course or single-dose cure for the condition is running (it holds the stage)
+--   curing(id, part)      a treatment is working on the condition (it holds the stage; Medication/Treatment). For
+--                         wound infection, part asks about one body part; without it, any part
 --   relief(id, symptom)   0-1 relief of a symptom of the condition from the active doses
 --   active(flag)          a dose with that flag is active (sleepAid, analgesic, betaBlocker, ...)
 --
@@ -13,7 +14,7 @@
 -- charcoal halves antibiotic relief.
 
 local Data = require "ExtensiveHealthRedone/Medication/Data"
-local Doses = require "ExtensiveHealthRedone/Medication/Doses"
+local Treatment = require "ExtensiveHealthRedone/Medication/Treatment"
 local Interactions = require "ExtensiveHealthRedone/Medication/Interactions"
 
 local Provider = {}
@@ -46,14 +47,15 @@ end
 function Provider:index()
     if not self.list then
         self.list, self.flags, self.categories = Provider.activeDoses(self.state)
-        self.curingSet = self.state.meds and Doses.curing(self.state) or {}
         self.weaken = Interactions.weakened(self.categories)
     end
 end
 
-function Provider:curing(id)
-    self:index()
-    return self.curingSet[id] == true
+function Provider:curing(id, part)
+    if not self.state.meds then
+        return false
+    end
+    return Treatment.curing(self.state, id, part)
 end
 
 function Provider:active(flag)

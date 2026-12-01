@@ -1,7 +1,8 @@
 -- Inventory context menu for medication (Medication/Data).
 --   our own items (Data.ownRoute): "Use <name> (<tier>)" on yourself, and "Give to <player>" for a player within
 --     range (Client/Give: asks their consent for this one item, purpose "medicate"). The tooltip says what it treats,
---     how it is given, the doses left, the course progress and what it needs; a refused dose is greyed out with the
+--     how it is given, the doses left, how far the treatment of what it cures has come, when the next dose is due and
+--     what it needs; a refused dose is greyed out with the
 --     reason in red, a dose that would be wasted stays available with the reason in orange.
 --   vanilla pills and eaten medication (Data.vanillaRoute): no option of ours on yourself. Vanilla's own option gets
 --     the warning in orange instead, because vanilla's action consumes the item anyway and the server wastes the
@@ -16,7 +17,12 @@ local Env = require "ExtensiveHealthRedone/Game/Env"
 local Supplies = require "ExtensiveHealthRedone/Data/MedicalSupplies"
 local Data = require "ExtensiveHealthRedone/Medication/Data"
 local Doses = require "ExtensiveHealthRedone/Medication/Doses"
+local Treatment = require "ExtensiveHealthRedone/Medication/Treatment"
 local ItemInfo = require "ExtensiveHealthRedone/UI/ItemInfo"
+local UIText = require "ExtensiveHealthRedone/UI/Text"
+local Knowledge = require "ExtensiveHealthRedone/Conditions/Knowledge"
+local DiseaseInfo = require "ExtensiveHealthRedone/Data/DiseaseInfo"
+local defs = require "ExtensiveHealthRedone/Conditions/Registry"
 local MedicationAction = require "ExtensiveHealthRedone/Actions/Medication"
 local Text = require "ExtensiveHealthRedone/Client/Text"
 local Client = require "ExtensiveHealthRedone/Client/Client"
@@ -45,7 +51,9 @@ function MedicationMenu.state(player)
     if not (meds and conditions and wounds) then
         return nil
     end
-    return { meds = meds, conditions = conditions, wounds = wounds }
+    -- Knowledge decides whether the tooltip may show how far a treatment has come (seesTreatment).
+    local knowledge = Client.section(player, "knowledge") or { diseases = {} }
+    return { meds = meds, conditions = conditions, wounds = wounds, knowledge = knowledge }
 end
 
 local function has(player, set)
@@ -110,7 +118,17 @@ local function wasteLines(lines, key, color)
 end
 
 -- The tooltip lines for our option. uses: { current, max } for a drainable, or nil for a single item.
-function MedicationMenu.lines(state, med, uses, verdict)
+-- The character can tell how far the treatment of a condition has come: the same rule as the monitor's TREATING
+-- status (Conditions/Knowledge: the name known and First Aid 6).
+local function seesTreatment(state, id, firstAid)
+    local def = id == "woundInfection" and DiseaseInfo.WOUND_INFECTION or defs[id]
+    if def == nil or type(state.knowledge) ~= "table" or type(state.knowledge.diseases) ~= "table" then
+        return false
+    end
+    return Knowledge.of(state, def, firstAid).progress == true
+end
+
+function MedicationMenu.lines(state, med, uses, verdict, firstAid)
     local lines = {}
     if #med.targets > 0 then
         local names = {}
@@ -138,17 +156,29 @@ function MedicationMenu.lines(state, med, uses, verdict)
         end
         lines[#lines + 1] = getText("UI_EHR_MedAction_TreatmentTime", table.concat(times, ", "))
     end
-    if state and Data.isCourse(med) then
+    if state then
+        -- How far the treatment of each illness it cures has come (any drug counts toward it), when the character can
+        -- tell.
+        for _, id in ipairs(med.targets) do
+            local share = med.cures and med.cures[id] and seesTreatment(state, id, firstAid or 0)
+                and Treatment.share(state, id)
+            if share then
+                ---@diagnostic disable-next-line: redundant-parameter
+                lines[#lines + 1] = getText("UI_EHR_Med_Tooltip_Treated", Text.t(ItemInfo.conditionName(id)),
+                    Text.t(UIText.percent(share * 100)))
+            end
+        end
         local course = Doses.course(state, med)
         if course then
             ---@diagnostic disable-next-line: redundant-parameter
             lines[#lines + 1] = getText("UI_EHR_Med_Tooltip_Dose", course.count, med.doses)
-            local wait = Doses.nextDoseIn(state, med)
-            if wait and wait > 0 then
-                lines[#lines + 1] = getText("UI_EHR_Med_Tooltip_NextDoseIn", MedicationMenu.duration(wait))
-            elseif wait then
-                lines[#lines + 1] = getText("UI_EHR_Med_Tooltip_NextDoseNow")
-            end
+        end
+        -- The dose clock: this drug's last dose, or another of its category (Medication/Doses).
+        local wait = Doses.nextDoseIn(state, med)
+        if wait and wait > 0 then
+            lines[#lines + 1] = getText("UI_EHR_Med_Tooltip_NextDoseIn", MedicationMenu.duration(wait))
+        elseif wait and (course or Treatment.lastFedBy(state, med.id)) then
+            lines[#lines + 1] = getText("UI_EHR_Med_Tooltip_NextDoseNow")
         end
     end
     -- A missing supply is the refusal below, in red.
@@ -191,7 +221,7 @@ function MedicationMenu.ownMenu(player, context, item, med)
         MedicationMenu.TIERS[0]))
     local option = context:addOption(label, player, function() queue(player, item) end)
     option.notAvailable = verdict.refusal ~= nil
-    tooltip(option, name, MedicationMenu.lines(state, med, usesOf(item), verdict))
+    tooltip(option, name, MedicationMenu.lines(state, med, usesOf(item), verdict, player:getPerkLevel(Perks.Doctor)))
 
     -- Only the giver's supplies are known here; the server checks the patient's side.
     Give.addMenu(context, player, item, "UI_EHR_Med_GiveTo")
