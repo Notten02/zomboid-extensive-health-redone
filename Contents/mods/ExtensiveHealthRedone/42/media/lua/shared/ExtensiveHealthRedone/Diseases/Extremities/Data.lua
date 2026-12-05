@@ -4,9 +4,9 @@ local Data = {}
 
 -- Foot blisters (Diseases/Extremities/Blisters): friction hours per foot, built by walking in shoes.
 Data.blisters = {
-    -- Friction gained per hour on the move, by gait. In good footwear a hot spot takes about 12 h of walking (a long
-    -- hike), 3 h of running or 1.5 h of sprinting.
-    GAIT = { walk = 0.25, run = 1, sprint = 2 },
+    -- Friction gained per hour on the move, by gait. In good footwear a hot spot takes about 8.5 h of steady walking (a
+    -- long hike; nearer 13 h with the usual stops), 3 h of running or 1.5 h of sprinting.
+    GAIT = { walk = 0.35, run = 1, sprint = 2 },
     -- Multipliers on that gain.
     NO_SOCKS = 2.0,         -- shoes on bare feet
     WET_SOCKS = 1.75,       -- socks at least WET
@@ -19,8 +19,9 @@ Data.blisters = {
     SOCK_HOLES = 1.25,
     PATCH = 0.15,           -- a blister patch on (flag blisterPatch)
     BANDAGE = 0.4,          -- a clean bandage on that foot
-    -- Friction falls at rest (per hour), faster asleep.
-    DECAY_REST = 1,
+    -- Friction falls at rest (per hour), faster asleep. Slow while awake, so short stops (looting, a fight) don't wipe
+    -- out a day's walking.
+    DECAY_REST = 0.25,
     DECAY_SLEEP = 2,
     -- Friction hours for stages 1 (hot spot), 2 (blister), 3 (burst); the meter stops at MAX_H.
     STAGE_H = { 3, 5, 7 },
