@@ -328,11 +328,11 @@ one and lists the affected parts.
 
 ## Foot Blisters
 
-**Cause:** friction from walking and running **in shoes**. It builds about four times faster running and eight times
+**Cause:** friction from walking and running **in shoes**. It builds about three times faster running and six times
 sprinting, and faster still with **no socks** (x2), **wet socks** (x1.75), **worn-out shoes** (x1.25, or x1.5 below a
-quarter of their condition) and **holes** in shoes or socks. In good footwear a hot spot takes about 12 hours of
-walking. Barefoot walking builds no blister friction (vanilla has its own barefoot hazards). It falls while you rest,
-faster asleep.
+quarter of their condition) and **holes** in shoes or socks. In good footwear a hot spot takes about 8.5 hours of
+steady walking, nearer 13 with the usual stops. Barefoot walking builds no blister friction (vanilla has its own
+barefoot hazards). It falls slowly while you rest, so short stops don't undo a day's walking, and much faster asleep.
 
 **Stages:** 1 hot spot, 2 blister, 3 burst. Pain on the foot (6, 14, 24) and movement at 98%, 94% and 88%. A **burst
 blister is a real scratch** on the foot, so bandage and disinfect it like any wound. The Medical Alert shows from stage
