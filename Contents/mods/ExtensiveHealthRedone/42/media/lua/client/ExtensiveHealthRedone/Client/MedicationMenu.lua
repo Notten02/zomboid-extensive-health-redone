@@ -36,10 +36,14 @@ local RED, ORANGE = "<RGB:1,0.3,0.3> ", "<RGB:1,0.6,0.2> "
 
 MedicationMenu.Action = MedicationAction
 
-local function queue(player, item)
+-- Queues taking one dose of a medication item, fetching it into the main inventory first. Also for add-on mods
+-- that take a dose as a step of their own (docs/addon-api.md).
+function MedicationMenu.take(player, item)
     ISInventoryPaneContextMenu.transferIfNeeded(player, item)
     ISTimedActionQueue.add(MedicationAction:new(player, item, nil))
 end
+
+local queue = MedicationMenu.take
 
 -- What the menu knows ------------------------------------------------------------------------------------------------
 

@@ -68,13 +68,57 @@ local function lower(s)
     return s and string.lower(tostring(s)) or ""
 end
 
--- The plain description Diseases/Food/Risk works with (read before the item is eaten).
+-- Add-on stand-in rules (Food.standIn), in registration order, and one item of each type they have named.
+local standIns = {}
+local typeItems = {}
+
+-- Lets an add-on mod say that a food item stands for another type: a portion of a food put into an item of the
+-- add-on's own (a filled dish, a packed lunch). What the type decides is then read from that type: its names, its
+-- toxin kind, whether it is dangerous uncooked. What the item itself carries stays the item's: rotten, fresh, cooked,
+-- burnt, poison, heat.
+--   name          unique
+--   rule(item)    the full type the item stands for, or nil
+-- A failing rule is logged and skipped.
+function Food.standIn(name, rule)
+    if type(name) ~= "string" or type(rule) ~= "function" then
+        error("stand-in rules need a name and rule(item)", 2)
+    end
+    for _, existing in ipairs(standIns) do
+        if existing.name == name then
+            error("stand-in rule " .. name .. " is already registered", 2)
+        end
+    end
+    standIns[#standIns + 1] = { name = name, rule = rule }
+end
+
+-- An item of the type this item stands for, or nil.
+local function standInFor(item)
+    for _, s in ipairs(standIns) do
+        local ok, fullType = pcall(s.rule, item)
+        if not ok then
+            log:error("stand-in rule", s.name, "failed:", fullType)
+        elseif type(fullType) == "string" and fullType ~= item:getFullType() then
+            if typeItems[fullType] == nil then
+                local made = instanceItem(fullType)
+                typeItems[fullType] = made and instanceof(made, "Food") and made or false
+            end
+            if typeItems[fullType] then
+                return typeItems[fullType]
+            end
+        end
+    end
+    return nil
+end
+
+-- The plain description Diseases/Food/Risk works with (read before the item is eaten). An item that stands for
+-- another type (Food.standIn) is described as that type, in the state the item itself is in.
 function Food.describe(item)
     if not (item and instanceof(item, "Food")) then
         return nil
     end
-    local herbalist = lower(item:getHerbalistType())
-    local name = lower(item:getDisplayName())
+    local kind = standInFor(item) or item
+    local herbalist = lower(kind:getHerbalistType())
+    local name = lower(kind:getDisplayName())
     local toxinType = "toxin"
     if herbalist == "mushroom" or name:find("mushroom", 1, true) then
         toxinType = "mushroom"
@@ -82,16 +126,16 @@ function Food.describe(item)
         toxinType = "berry"
     end
     return {
-        fullType = item:getFullType(),
-        type = lower(item:getType()),
+        fullType = kind:getFullType(),
+        type = lower(kind:getType()),
         name = name,
         rotten = item:isRotten(),
         fresh = item:isFresh(),
         burnt = item:isBurnt(),
         cooked = item:isCooked(),
-        cookable = item:isCookable(),
-        dangerousUncooked = item:isbDangerousUncooked(),
-        hideUncooked = item:hasTag(ItemTag.HIDE_UNCOOKED),
+        cookable = kind:isCookable(),
+        dangerousUncooked = kind:isbDangerousUncooked(),
+        hideUncooked = kind:hasTag(ItemTag.HIDE_UNCOOKED),
         poisonPower = item:getPoisonPower() or 0,
         toxinType = toxinType,
         heat = tonumber(item:getHeat()) or 1,
@@ -172,6 +216,7 @@ Patches.on("eatComplete", {
     before = function(action)
         action.ehrFood = Food.describe(action.item)
         if action.ehrFood then
+            action.ehrFood.utensil = action.useUtensil == true
             action.ehrFood.addons = describeForListeners(action.item, action)
         end
     end,
@@ -205,6 +250,7 @@ Patches.on("eatServerStop", {
         if portion then
             action.ehrFood = Food.describe(action.item)
             if action.ehrFood then
+                action.ehrFood.utensil = action.useUtensil == true
                 action.ehrFood.addons = describeForListeners(action.item, action)
             end
             action.ehrPortion = portion

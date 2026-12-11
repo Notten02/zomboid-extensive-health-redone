@@ -58,6 +58,7 @@ Data.HANDS = {
     DIRT = 0.08,
     MIN = 0.05,                 -- below this, clean enough
     MAX = 0.33,                 -- the highest chance hand soil gives
+    UTENSIL = 0.4,              -- what is left of the chance when eating with a fork or spoon
 }
 
 -- Dysentery risk per drink, by water source. Boiled and tap water are safe.
