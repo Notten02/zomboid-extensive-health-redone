@@ -129,6 +129,63 @@ insulate("single-player wiring: add-on extension points", function()
         assert.equal(before + 5, state().addonReserves.c)
     end)
 
+    it("describes an item that stands for another type as that type, in the item's own state", function()
+        local function foodOf(fullType, facts)
+            local item = { getFullType = function() return fullType end }
+            function item:getType() return fullType:match("%.(.+)$") end
+            function item:getDisplayName() return facts.name end
+            function item:getHerbalistType() return facts.herbalist end
+            function item:isRotten() return facts.rotten == true end
+            function item:isFresh() return facts.rotten ~= true end
+            function item:isBurnt() return false end
+            function item:isCooked() return facts.cooked == true end
+            function item:isCookable() return facts.cookable == true end
+            function item:isbDangerousUncooked() return facts.dangerous == true end
+            function item:hasTag() return false end
+            function item:getPoisonPower() return facts.poison or 0 end
+            function item:getHeat() return facts.heat or 1 end
+            function item:isFrozen() return false end
+            item.food = true
+            return item
+        end
+        local made = 0
+        _G.instanceItem = function(fullType)
+            made = made + 1
+            if fullType == "Base.Chicken" then
+                return foodOf(fullType, { name = "Chicken", dangerous = true, cookable = true })
+            end
+            return nil
+        end
+        Food.standIn("addonPlate", function(item) return item.standsFor end)
+        Food.standIn("addonBroken", function() error("boom") end)
+
+        local plate = foodOf("AddonMod.Plate", { name = "Plate of Chicken", rotten = true, heat = 1.5 })
+        plate.standsFor = "Base.Chicken"
+        local d = Food.describe(plate)
+        assert.equal("Base.Chicken", d.fullType)
+        assert.equal("chicken", d.type)
+        assert.equal("chicken", d.name)
+        assert.is_true(d.dangerousUncooked)
+        assert.is_true(d.cookable)
+        assert.is_true(d.rotten)
+        assert.is_false(d.cooked)
+        assert.equal(1.5, d.heat)
+
+        -- One item per type is made, however often it is asked for.
+        Food.describe(plate)
+        assert.equal(1, made)
+
+        -- A type that isn't food, and an item no rule speaks for, are described as themselves.
+        plate.standsFor = "Base.Hammer"
+        assert.equal("AddonMod.Plate", Food.describe(plate).fullType)
+        plate.standsFor = nil
+        assert.equal("AddonMod.Plate", Food.describe(plate).fullType)
+
+        assert.has_error(function() Food.standIn("addonPlate", function() end) end)
+        assert.has_error(function() Food.standIn("addonNoRule") end)
+        _G.instanceItem = nil
+    end)
+
     it("plays an add-on noise", function()
         Noise.register("addonShout", { male = "AddonShoutM", female = "AddonShoutF", radius = 30, volume = 20,
             audioOption = "AddonMod.Loud" })

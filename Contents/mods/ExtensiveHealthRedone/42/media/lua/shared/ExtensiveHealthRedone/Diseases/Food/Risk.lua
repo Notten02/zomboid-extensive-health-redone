@@ -90,6 +90,30 @@ local function combine(a, b)
     return 1 - (1 - a) * (1 - b)
 end
 
+-- Whether the food is risky because it hasn't been cooked: vanilla marks it dangerous uncooked, or it is a prepared
+-- dish that still has to be cooked.
+local function riskyRaw(food)
+    if food.cooked or food.burnt then
+        return false
+    end
+    local prepared = food.cookable and not food.hideUncooked and hasWord(food.type or "", Data.PREPARED_WORDS)
+    return food.dangerousUncooked == true or prepared == true
+end
+
+-- Why a food isn't fit to eat as it is, or nil when it is: "rotten", or raw when that makes it a risk ("uncooked
+-- pork", "uncooked wild game", "uncooked"). Stale and burnt food carry a small risk too, but they are still food;
+-- this is for telling what nobody would put on a plate (an add-on that suggests food to eat).
+function Risk.unfit(food)
+    if food.rotten then
+        return "rotten"
+    end
+    local trichinosis, reason = Risk.trichinosis(food)
+    if trichinosis > 0 then
+        return reason
+    end
+    return riskyRaw(food) and "uncooked" or nil
+end
+
 -- Food poisoning chance (before portion and multiplier) and reason. trichinosisRisk > 0 skips the uncooked branch:
 -- that meat's raw risk is trichinosis.
 function Risk.foodPoisoning(food, trichinosisRisk)
@@ -99,11 +123,8 @@ function Risk.foodPoisoning(food, trichinosisRisk)
     local chance, reasons = 0, {}
     if food.burnt then
         chance, reasons[1] = Data.FOOD.BURNED, "burned"
-    elseif trichinosisRisk <= 0 and not food.cooked then
-        local prepared = food.cookable and not food.hideUncooked and hasWord(food.type or "", Data.PREPARED_WORDS)
-        if food.dangerousUncooked or prepared then
-            chance, reasons[1] = Data.FOOD.UNCOOKED, "uncooked"
-        end
+    elseif trichinosisRisk <= 0 and riskyRaw(food) then
+        chance, reasons[1] = Data.FOOD.UNCOOKED, "uncooked"
     end
     if not food.burnt and food.fresh == false and not Risk.staleExemption(food) then
         chance = combine(chance, Data.FOOD.STALE)
@@ -112,8 +133,9 @@ function Risk.foodPoisoning(food, trichinosisRisk)
     return chance, table.concat(reasons, " + ")
 end
 
--- Gastroenteritis chance and reason from visible hand soil.
-function Risk.hands(hands)
+-- Gastroenteritis chance and reason from visible hand soil. utensil: the food is eaten with a fork or spoon, so
+-- the hands hardly touch it and most of the chance goes (Data.HANDS.UTENSIL).
+function Risk.hands(hands, utensil)
     if not hands then
         return 0, nil
     end
@@ -124,10 +146,14 @@ function Risk.hands(hands)
     local bloody, dirty = (hands.blood or 0) > 0.10, (hands.dirt or 0) > 0.10
     local reason = bloody and dirty and "bloody and dirty hands" or bloody and "bloody hands" or dirty and "dirty hands"
         or "contaminated hands"
+    if utensil then
+        return chance * Data.HANDS.UTENSIL, reason .. ", with cutlery"
+    end
     return chance, reason
 end
 
 -- Every food-disease risk of one bite: { { id, chance, reason } } after portion (0-1) and chance multipliers.
+-- food.utensil: eaten with a fork or spoon (Risk.hands).
 function Risk.ofBite(p, food, hands, portion)
     portion = math.max(0, math.min(1, portion or 1))
     local list = {}
@@ -140,7 +166,7 @@ function Risk.ofBite(p, food, hands, portion)
     local trich, trichReason = Risk.trichinosis(food)
     add("trichinosis", trich, trichReason)
     add("food_poisoning", Risk.foodPoisoning(food, trich))
-    add("gastroenteritis", Risk.hands(hands))
+    add("gastroenteritis", Risk.hands(hands, food and food.utensil == true))
     return list
 end
 

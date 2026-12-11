@@ -420,6 +420,17 @@ insulate("client files", function()
             game.removePlayer(patient)
         end)
 
+        it("queues a dose for an add-on that takes one as a step of its own (MedicationMenu.take)", function()
+            local syrup = medItem(player, "ExtensiveHealth.CoughSyrup", 6)
+            local queued = #ISTimedActionQueue.added
+            MedicationMenu.take(player, syrup)
+            assert.equal(queued + 1, #ISTimedActionQueue.added)
+            local action = ISTimedActionQueue.added[#ISTimedActionQueue.added]
+            assert.equal(syrup, action.item)
+            assert.equal(player, action.character)
+            player.inventory:Remove(syrup)
+        end)
+
         it("lists what can be given to a patient (Give.options), and transfuses through Give.start", function()
             local Give = require("ExtensiveHealthRedone/Client/Give")
             local patient = addPatient()

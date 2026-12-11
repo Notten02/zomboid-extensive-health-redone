@@ -108,6 +108,22 @@ describe("food-borne diseases", function()
             assert.same({}, Risk.ofBite(p, food({ fullType = "Base.WaterRationCan", type = "waterrationcan" }), nil, 1))
         end)
 
+        it("tells what isn't fit to eat as it is: rotten, or raw when that is a risk", function()
+            assert.equal("rotten", Risk.unfit(food({ rotten = true })))
+            assert.equal("rotten", Risk.unfit(food({ rotten = true, cooked = true })))
+            assert.equal("uncooked", Risk.unfit(food({ dangerousUncooked = true })))
+            assert.equal("uncooked pork", Risk.unfit(food({ fullType = "Base.Pork" })))
+            assert.equal("uncooked wild game", Risk.unfit(food({ fullType = "Mod.BoarMeat", type = "boarmeat" })))
+            assert.equal("uncooked", Risk.unfit(food({ type = "potofsoup", cookable = true })))
+            -- Cooked, it is food; so is anything stale or burnt, and a prepared dish that needs no cooking.
+            assert.is_nil(Risk.unfit(food({ dangerousUncooked = true, cooked = true })))
+            assert.is_nil(Risk.unfit(food({ fullType = "Base.Pork", cooked = true })))
+            assert.is_nil(Risk.unfit(food({ fresh = false })))
+            assert.is_nil(Risk.unfit(food({ dangerousUncooked = true, burnt = true })))
+            assert.is_nil(Risk.unfit(food({ type = "potofsoup", cookable = true, hideUncooked = true })))
+            assert.is_nil(Risk.unfit(food()))
+        end)
+
         it("rates bloody and dirty hands for gastroenteritis, capped", function()
             local p = Sim.context()
             local r = risksById(Risk.ofBite(p, food(), { blood = 1, dirt = 1 }, 1))
@@ -116,6 +132,18 @@ describe("food-borne diseases", function()
             assert.same({}, Risk.ofBite(p, food(), { blood = 0.2, dirt = 0.2 }, 1))
             local high = Sim.context({ sandbox = { GastroenteritisChanceMultiplier = 5 } })
             assert.near(1, risksById(Risk.ofBite(high, food(), { blood = 1, dirt = 1 }, 1)).gastroenteritis.chance, 1e-9)
+        end)
+
+        it("leaves little of the hands' chance when the food is eaten with cutlery", function()
+            local p = Sim.context()
+            local r = risksById(Risk.ofBite(p, food({ utensil = true }), { blood = 1, dirt = 1 }, 1))
+            assert.near(0.23 * Data.HANDS.UTENSIL, r.gastroenteritis.chance, 1e-9)
+            assert.equal("bloody and dirty hands, with cutlery", r.gastroenteritis.reason)
+            assert.same({}, Risk.ofBite(p, food({ utensil = true }), { blood = 0.2, dirt = 0.2 }, 1))
+            -- Cutlery doesn't make spoiled food any safer.
+            local rotten = risksById(Risk.ofBite(p, food({ rotten = true }), nil, 1)).food_poisoning.chance
+            assert.equal(rotten, risksById(Risk.ofBite(p, food({ rotten = true, utensil = true }), nil, 1))
+                .food_poisoning.chance)
         end)
     end)
 
@@ -447,6 +475,19 @@ insulate("single-player wiring: food-borne diseases", function()
     it("rolls gastroenteritis from dirty hands at the meal", function()
         game.float = 0
         soil.Hand_L, soil.Hand_R = { blood = 1, dirt = 1 }, { blood = 1, dirt = 1 }
+        ISEatFoodAction.complete({ character = player, item = foodItem({}), percentage = 1 })
+        assert.truthy(state().conditions.active.gastroenteritis)
+        soil.Hand_L, soil.Hand_R = nil, nil
+        clear()
+    end)
+
+    it("rolls a much smaller chance from dirty hands when a fork or spoon is used", function()
+        soil.Hand_L, soil.Hand_R = { blood = 1, dirt = 1 }, { blood = 1, dirt = 1 }
+        -- The hands alone give 0.23, with cutlery 0.092: a roll of 0.15 catches it only without.
+        game.float = 0.15
+        ISEatFoodAction.complete({ character = player, item = foodItem({}), percentage = 1, useUtensil = true })
+        assert.is_nil(state().conditions.active.gastroenteritis)
+        clear()
         ISEatFoodAction.complete({ character = player, item = foodItem({}), percentage = 1 })
         assert.truthy(state().conditions.active.gastroenteritis)
         soil.Hand_L, soil.Hand_R = nil, nil
