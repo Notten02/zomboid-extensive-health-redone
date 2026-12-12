@@ -7,7 +7,8 @@
 --   stats = { [NAME] = raw value }, norm = { [NAME] = share of the stat's range, 0-1 },
 --   parts = { [part] = { health, bleeding, bandaged, bandageDirty, deep, glass, bullet, cut, bite, scratch, burn,
 --                        stitched, infected, wound } },
---   env = { airC, vehicleC (nil outside a vehicle), indoors, shade, wetness 0-1, raining, snowing, groundSnow,
+--   env = { airC (in a vehicle: the cabin, as vanilla adds the heater or AC and the warmth of closed windows), indoors,
+--           shade, wetness 0-1, raining, snowing, groundSnow,
 --           hour (0-24, fractional), month (1-12), sitOnGround, moving, running, sprinting, exerting, naturalFloor,
 --           female },
 --   plus whatever feature readers add (Facts.extend), e.g. facts.corpses. With The Only Cure (Server/OnlyCure):
@@ -94,7 +95,6 @@ end
 local function env(player, stats, ranges)
     local climate = getClimateManager()
     local square = player:getCurrentSquare()
-    local vehicle = player:getVehicle()
     local time = getGameTime()
     local wetness = 0
     local range = ranges.WETNESS
@@ -103,7 +103,6 @@ local function env(player, stats, ranges)
     end
     local e = {
         airC = climate:getAirTemperatureForCharacter(player, false),
-        vehicleC = vehicle and vehicle:getInsideTemperature() or nil,
         indoors = square ~= nil and square:isInARoom(),
         shade = square ~= nil and not square:has(IsoFlagType.exterior),
         wetness = math.max(0, math.min(1, wetness)),

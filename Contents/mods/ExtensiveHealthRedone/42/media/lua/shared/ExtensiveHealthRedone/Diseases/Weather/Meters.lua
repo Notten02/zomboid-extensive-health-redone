@@ -30,10 +30,10 @@ function Meters.heatRatio(p)
     return Meters.weather(p).heatH / Meters.hoursToFull(p)
 end
 
--- The air the heat meter feels: a vehicle's interior (heater or AC), else the air around the character.
+-- The air the heat meter feels. In a vehicle airC is already the cabin: vanilla adds the heater or AC to it.
+-- (BaseVehicle:getInsideTemperature() is only that offset on the outside air, never a temperature.)
 function Meters.heatAir(p)
-    local env = p.facts.env
-    return env.vehicleC or env.airC
+    return p.facts.env.airC
 end
 
 -- cooled = the air is below the heat threshold, or the character is in shade below 35 deg C.

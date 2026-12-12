@@ -66,11 +66,8 @@ end
 -- The air around the hands and feet.
 function Frostbite.air(p)
     local env = p.facts.env
-    if env.vehicleC then
-        return env.vehicleC
-    end
-    if env.indoors then
-        return env.airC
+    if env.indoors or p.facts.inVehicle then
+        return env.airC                       -- the room, or the cabin (vanilla adds the heater, no wind inside)
     end
     local e = p.facts.extremities
     return e and e.windChillC or env.airC

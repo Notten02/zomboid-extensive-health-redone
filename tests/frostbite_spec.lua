@@ -71,7 +71,9 @@ describe("frostbite exposure", function()
         assert.equal(-25, Frostbite.air(p))
         p.facts.env.indoors = true
         assert.equal(-15, Frostbite.air(p))
-        p.facts.env.vehicleC = 12
+        p.facts.env.indoors = false
+        p.facts.inVehicle = true
+        p.facts.env.airC = 12                          -- the cabin: vanilla adds the heater, and no wind inside
         assert.equal(12, Frostbite.air(p))
     end)
 
