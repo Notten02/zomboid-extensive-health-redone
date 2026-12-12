@@ -88,6 +88,36 @@ local function detach(key)
     log:debug("detached", key)
 end
 
+-- The state saves with the character only while it sits in the player's modData. On a 42.23.0-RC4 dedicated server,
+-- a client changing clothes (gloves; socks over bare legs) makes the server's player modData a copy of the client's,
+-- which never holds our state: the key is gone, the next save leaves it out and the reconnect starts a new state. The
+-- attached state is still in the store, so it is put back. Reproduced with vanilla only; reported to The Indie Stone.
+local reclaimWarned = false
+
+local function reclaim(key, player)
+    local state = Runtime.store:get(key)
+    local modData = state and player:getModData()
+    if not modData or modData[Schema.ROOT_KEY] == state then
+        return
+    end
+    modData[Schema.ROOT_KEY] = state
+    if reclaimWarned then
+        log:debug(key, "state put back in modData")
+    else
+        reclaimWarned = true
+        log:warn(key, "state was missing from the player's modData (the game replaced it); put back.",
+            "Later restores are logged at debug level.")
+    end
+end
+
+-- Puts every attached player's state back in their modData where the game dropped it. Runs every tick (Server/Main),
+-- so a save between the drop and the restore is unlikely.
+function Runtime.keepSaved()
+    for key, player in pairs(attachedPlayer) do
+        reclaim(key, player)
+    end
+end
+
 -- Makes sure a living player's state is loaded and attached. Returns the key, or nil when the player can't be served.
 function Runtime.attach(player)
     if not Players.isAlive(player) then
@@ -95,6 +125,7 @@ function Runtime.attach(player)
     end
     local key = Players.record(player).key
     if attachedPlayer[key] == player then
+        reclaim(key, player)
         return key
     end
     if attachedPlayer[key] then
