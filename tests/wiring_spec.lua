@@ -52,6 +52,25 @@ insulate("single-player wiring", function()
         assert.truthy(player.stats.PAIN >= 9 and player.stats.PAIN <= 10)
     end)
 
+    -- 42.23.0-RC4 dedicated server: a client changing clothes replaces the server's player modData contents with the
+    -- client's copy (same table), so our key goes missing and would be left out of the next save.
+    it("puts the state back on the next tick when the game drops it from modData", function()
+        local state = veteran.ExtensiveHealthRedone
+        local score = state.immunity.score
+        veteran.ExtensiveHealthRedone = nil
+        game.events.OnTick.trigger()
+        assert.equal(state, veteran.ExtensiveHealthRedone)
+        assert.equal(score, veteran.ExtensiveHealthRedone.immunity.score)
+        assert.truthy(game.logged("state was missing from the player's modData"))
+        -- A stale copy in its place (another table) is replaced by the live state too.
+        veteran.ExtensiveHealthRedone = { version = state.version }
+        game.events.OnTick.trigger()
+        assert.equal(state, veteran.ExtensiveHealthRedone)
+        -- The simulation keeps writing into the restored table.
+        game.advance(5)
+        assert.truthy(veteran.ExtensiveHealthRedone.immunity.score < score)
+    end)
+
     it("pauses everything while the player is offline", function()
         local score = veteran.ExtensiveHealthRedone.immunity.score
         local pain = player.stats.PAIN

@@ -90,6 +90,7 @@ Runtime.registry:register("debug.dump", {
 Transport.onClientCommand(Runtime.handleCommand)
 
 local function tick()
+    Runtime.keepSaved()
     Runtime.scheduler:update(Env.gameMinutes())
 end
 
