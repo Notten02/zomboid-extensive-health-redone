@@ -222,7 +222,7 @@ The Knox infection is never taught by radio.
 | **MoodleFramework** (optional, recommended) | The five EHR moodles show only with it. Worked in single player on 42.21. |
 | **Indoor Climate Redone** (optional) | Room air feeds the heat and cold meters, also on a dedicated server. The original Indoor Climate (EHR Addon) works in single player only. |
 | **Real Room Temperature 2.0** (optional) | Works beside Redone, its Body Temperature Rework included: unheated rooms cool you through its model, and our cold stages and hypothermia follow. With the rework on, a Warming Pack or hot food slows that cooling instead of warming you to a set temperature, and a fever caught in a cold room doesn't raise your body temperature until you leave the room or sleep: the Monitor still marks you *feverish*, **Check for fever** and your character's remarks tell you (chills). |
-| **Lifestyle: Hobbies** | Not supported, and cannot be enabled together with EHR: it overwrites the saved health state about once per game hour. |
+| **Lifestyle: Hobbies** | Works beside Redone, with no ties: its hygiene, showers and comfort don't change recovery. Each of its saves rewrites your character's mod data; Redone puts its own health state back every time, so nothing of ours is lost. Other mods' data is not protected. |
 | **Mini Health Panel** | A small "EHR Status" panel docks beside it. |
 | **Antibodies** | Works beside Redone. |
 | **Zombie Virus Vaccine** (B42 port) | Works beside Redone, with three ties. |

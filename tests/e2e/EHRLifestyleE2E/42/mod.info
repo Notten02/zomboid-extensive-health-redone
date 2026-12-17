@@ -1,0 +1,7 @@
+name=EHR Lifestyle: Hobbies E2E test (dev only)
+id=EHRLifestyleE2E
+description=Dev-only end-to-end test: Lifestyle: Hobbies' modData saves beside Extensive Health Redone on a dedicated server.
+author=Nick Otten
+modversion=1.0.0
+versionMin=42.21.0
+require=\PZE2EHarness,\ExtensiveHealthRedone,\LifestyleHobbies

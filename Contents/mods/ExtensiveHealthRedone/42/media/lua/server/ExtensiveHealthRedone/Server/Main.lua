@@ -10,6 +10,7 @@ local Transport = require "ExtensiveHealthRedone/Game/Transport"
 local Sync = require "ExtensiveHealthRedone/Core/Sync"
 local Dump = require "ExtensiveHealthRedone/Core/Dump"
 local Runtime = require "ExtensiveHealthRedone/Server/Runtime"
+local Lifestyle = require "ExtensiveHealthRedone/Server/Lifestyle"
 -- Features register their systems and commands on load; requiring them here keeps that independent of load order.
 require "ExtensiveHealthRedone/Server/Health"
 require "ExtensiveHealthRedone/Server/Consent"
@@ -90,7 +91,7 @@ Runtime.registry:register("debug.dump", {
 Transport.onClientCommand(Runtime.handleCommand)
 
 local function tick()
-    Runtime.keepSaved()
+    Runtime.guardSaved()
     Runtime.scheduler:update(Env.gameMinutes())
 end
 
@@ -118,6 +119,7 @@ local function start()
     Runtime.scheduler:reset()
     log:info("authority started; debug mode", Env.debugMode())
     Main.checkOriginals()
+    Lifestyle.announce()
 end
 
 -- OnTick drives the scheduler; EveryOneMinute is a fallback in case OnTick doesn't fire on a dedicated server.

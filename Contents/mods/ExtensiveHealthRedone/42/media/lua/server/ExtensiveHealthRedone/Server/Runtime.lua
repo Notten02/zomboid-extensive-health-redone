@@ -88,33 +88,71 @@ local function detach(key)
     log:debug("detached", key)
 end
 
--- The state saves with the character only while it sits in the player's modData. On a 42.23.0-RC4 dedicated server,
--- a client changing clothes (gloves; socks over bare legs) makes the server's player modData a copy of the client's,
--- which never holds our state: the key is gone, the next save leaves it out and the reconnect starts a new state. The
--- attached state is still in the store, so it is put back. Reproduced with vanilla only; reported to The Indie Stone.
-local reclaimWarned = false
+-- The state saves with the character only while it sits in the player's modData, and two things take it out:
+--   * Vanilla, on a 42.23.0-RC4 dedicated server: a client changing clothes (gloves; socks over bare legs) makes the
+--     server's player modData a copy of the client's, which never holds our state. The key is gone, the next save
+--     leaves it out and the reconnect starts a new state. Reproduced with vanilla only; reported to The Indie Stone.
+--   * Another mod writing a copy of the player's modData back over it (Lifestyle: Hobbies, Server/Lifestyle): the key
+--     then holds a copy that nothing simulates.
+-- The attached state is still in the store, so it is put back. Three places check, from cheapest to widest:
+--   * Runtime.restoreSaved(culprit): a known culprit asks for one check on the next tick. No cost until it asks.
+--   * Runtime.attach: every simulation step (once per game minute) and every command, for anything unknown.
+--   * Every tick on a multiplayer server, for the vanilla bug, where a minute is too long: a disconnect saves the
+--     character at once. REMOVE the poll (POLL_SAVED) when the game no longer replaces the modData.
+local POLL_SAVED = isServer()
+-- One warning per cause and run; later restores are logged at debug level.
+local reclaimWarned = {}
+-- The culprit that asked for a check on the next tick, or nil.
+local restoreFor = nil
 
-local function reclaim(key, player)
+local function reclaim(key, player, culprit)
     local state = Runtime.store:get(key)
     local modData = state and player:getModData()
     if not modData or modData[Schema.ROOT_KEY] == state then
         return
     end
+    local missing = modData[Schema.ROOT_KEY] == nil
     modData[Schema.ROOT_KEY] = state
-    if reclaimWarned then
-        log:debug(key, "state put back in modData")
-    else
-        reclaimWarned = true
+    local cause = culprit or (missing and "missing" or "replaced")
+    if reclaimWarned[cause] then
+        log:debug(key, "state put back in modData;", cause)
+        return
+    end
+    reclaimWarned[cause] = true
+    if culprit then
+        log:warn(key, culprit, "replaced the saved health state with a copy; the live state was put back.",
+            "Expected with that mod, and no health data is lost. Later restores are logged at debug level.")
+    elseif missing then
         log:warn(key, "state was missing from the player's modData (the game replaced it); put back.",
             "Later restores are logged at debug level.")
+    else
+        log:warn(key, "the saved health state was replaced with a copy (another mod rewrote the player's modData);",
+            "the live state was put back. Later restores are logged at debug level.")
     end
 end
 
--- Puts every attached player's state back in their modData where the game dropped it. Runs every tick (Server/Main),
--- so a save between the drop and the restore is unlikely.
-function Runtime.keepSaved()
+-- Puts every attached player's state back in their modData where it was dropped or replaced. culprit (optional) is
+-- the mod known to have done it, for the log.
+function Runtime.keepSaved(culprit)
     for key, player in pairs(attachedPlayer) do
-        reclaim(key, player)
+        reclaim(key, player, culprit)
+    end
+end
+
+-- A mod is about to replace, or just replaced, a player's modData: check on the next tick, after every listener of
+-- the same event ran. culprit is the mod's name for the log.
+function Runtime.restoreSaved(culprit)
+    restoreFor = culprit
+end
+
+-- Once per tick (Server/Main): the check a culprit asked for, or the poll for the vanilla bug.
+function Runtime.guardSaved()
+    if restoreFor then
+        local culprit = restoreFor
+        restoreFor = nil
+        Runtime.keepSaved(culprit)
+    elseif POLL_SAVED then
+        Runtime.keepSaved()
     end
 end
 

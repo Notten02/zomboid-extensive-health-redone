@@ -52,20 +52,23 @@ insulate("single-player wiring", function()
         assert.truthy(player.stats.PAIN >= 9 and player.stats.PAIN <= 10)
     end)
 
-    -- 42.23.0-RC4 dedicated server: a client changing clothes replaces the server's player modData contents with the
-    -- client's copy (same table), so our key goes missing and would be left out of the next save.
-    it("puts the state back on the next tick when the game drops it from modData", function()
+    -- The state only saves while it sits in the player's modData. In single player nothing polls for it: the check
+    -- is the attach at every simulation step (once per game minute). The every-tick poll of a multiplayer server and
+    -- the check Lifestyle: Hobbies asks for are in tests/saved_state_spec.lua.
+    it("puts the state back at the next simulation step when it is dropped from modData", function()
         local state = veteran.ExtensiveHealthRedone
         local score = state.immunity.score
         veteran.ExtensiveHealthRedone = nil
         game.events.OnTick.trigger()
+        assert.is_nil(veteran.ExtensiveHealthRedone)
+        game.advance(1)
         assert.equal(state, veteran.ExtensiveHealthRedone)
-        assert.equal(score, veteran.ExtensiveHealthRedone.immunity.score)
         assert.truthy(game.logged("state was missing from the player's modData"))
         -- A stale copy in its place (another table) is replaced by the live state too.
         veteran.ExtensiveHealthRedone = { version = state.version }
-        game.events.OnTick.trigger()
+        game.advance(1)
         assert.equal(state, veteran.ExtensiveHealthRedone)
+        assert.truthy(game.logged("another mod rewrote the player's modData"))
         -- The simulation keeps writing into the restored table.
         game.advance(5)
         assert.truthy(veteran.ExtensiveHealthRedone.immunity.score < score)
