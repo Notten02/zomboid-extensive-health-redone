@@ -79,6 +79,27 @@ describe("corpse exposure meter", function()
         assert.is_true(Sim.said(p, "UI_EHR_Text_IDontFeelSoGoodMustBeTheCorpses"))
     end)
 
+    it("stops at 100 while ill, so fresh air clears it in under 3.5 hours", function()
+        local p = Sim.context()
+        contract(p, "corpse_sickness", { stage = 2 })
+        corpses(p, { rotten = 10, env = 1.5 })
+        meters(p, 8 * 60)
+        assert.equal(100, p.state.exposure.corpse)
+        corpses(p, {})
+        meters(p, 60)
+        assert.near(70, p.state.exposure.corpse, 1e-6)
+        meters(p, 150)
+        assert.equal(0, p.state.exposure.corpse)
+    end)
+
+    it("brings a meter saved above 100 back to the cap", function()
+        local p = Sim.context()
+        p.state.exposure.corpse = 600
+        corpses(p, {})
+        meters(p, 60)
+        assert.near(70, p.state.exposure.corpse, 1e-6)
+    end)
+
     it("rolls hourly between 85 and 100 after an hour in the area", function()
         local p = Sim.context({ floats = { 0.29 } })
         p.state.exposure.corpse = 86

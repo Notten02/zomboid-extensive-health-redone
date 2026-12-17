@@ -146,8 +146,6 @@
     "Sandbox_EHR_PatientZeroTraitDisabled_tooltip": "Si cette option est activee, Patient zero est masque a la creation du personnage et la therapie genetique soigne seulement l infection Knox actuelle sans donner d immunite permanente.",
     "Sandbox_EHR_DebugMode": "Mode debug",
     "Sandbox_EHR_DebugMode_tooltip": "Active le menu debug EHR (touche G). Active aussi les logs. En multi, admin requis.",
-    "Sandbox_EHR_StitchMinigameEnabled": "Activer le mini-jeu de suture",
-    "Sandbox_EHR_StitchMinigameEnabled_tooltip": "Lorsque cette option est activée, suturer une plaie profonde lance un court mini-jeu EHR avant l'action de suture du jeu de base. Désactivez-la pour utiliser uniquement la suture du jeu de base.",
     "Sandbox_EHR_TetanusChanceMultiplier": "Multiplicateur du risque de tétanos",
     "Sandbox_EHR_TetanusChanceMultiplier_tooltip": "Multiplie le risque de tétanos lié aux plaies profondes contenant du verre. <LINE> 1.0 = équilibre actuel. <LINE> 0.5 = risque réduit de moitié. <LINE> 0 = risque désactivé sans masquer la maladie.",
     "Sandbox_EHR_FoodPoisoningChanceMultiplier": "Multiplicateur du risque d'intoxication alimentaire",

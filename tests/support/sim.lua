@@ -68,7 +68,7 @@ function Sim.facts()
         parts[name] = { health = 100 }
     end
     return { health = 100, asleep = false, inVehicle = false, firstAid = 0, stats = {}, norm = {}, parts = parts,
-        env = { airC = 20, vehicleC = nil, indoors = false, shade = false, wetness = 0, raining = false,
+        env = { airC = 20, indoors = false, shade = false, wetness = 0, raining = false,
             snowing = false, groundSnow = false, hour = 12, month = 7, sitOnGround = false, moving = false,
             running = false, sprinting = false, exerting = false, naturalFloor = false, female = false } }
 end

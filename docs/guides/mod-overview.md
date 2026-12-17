@@ -104,10 +104,10 @@ Watch Required* turns the requirement off.
 - Infected wounds are tracked **per body part**, and an infected part heals more slowly: stage 1, 2 and 3 heal 25%,
   50% and 100% slower.
 - **Sepsis** follows a wound infection or cellulitis that went untreated.
-- **Suturing minigame.** Vanilla stitching is very forgiving. Here you click moving points on the wound, and how good you
-  are, helped by First Aid skill, decides quality. A rough or poor stitch has a **40% chance** of triggering
-  **cellulitis**, and a very poor one may infect the wound. Turn it off in the sandbox with *Stitch Minigame Enabled* if
-  you prefer vanilla.
+- **Stitch quality.** Vanilla stitching is very forgiving. Here every stitch of a deep wound rolls a quality from the
+  stitcher's First Aid: at level 0 half of all stitches are rough or poor, at level 10 only 1 in 20. A rough or poor
+  stitch has a **40% chance** of triggering **cellulitis**, and a poor one may infect the wound. An excellent stitch
+  eases the pain.
 - **Tetanus** can follow glass lodged in a deep wound, a vehicle crash, a dirty deep wound or walking on glass.
 
 ## Medicine
@@ -207,7 +207,7 @@ The Knox infection is never taught by radio.
   right-click a body part for vanilla's treatment menu, or drag an item from your inventory onto it. Their yes to the
   exam covers this, so vanilla's separate Medical Check is not needed.
 - **Giving medicine, blood or saline** asks the patient first, one dose or item at a time, with a 45 second prompt.
-  **Stitching another player** asks too. Teas and drinks cannot be given.
+  Teas and drinks cannot be given.
 - **Admin chat commands**, for roles with the medical-cheat capability (admin, moderator, GM; not observer):
   - `/ehrfullheal Name`: restores everything, including an active Knox infection. Keeps blood type, knowledge, immunity.
   - `/ehrreset Name`: back to a new character. Keeps blood type, knowledge and permanent Knox immunity.

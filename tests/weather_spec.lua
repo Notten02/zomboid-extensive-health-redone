@@ -226,6 +226,15 @@ describe("weather", function()
             assert.near(-1.25, Exposure.heatRate(p), 1e-9)
         end)
 
+        it("fills in a hot car and drains with the AC on: airC is the cabin, vanilla adds the heater or AC", function()
+            local p = Sim.context()
+            p.facts.inVehicle = true
+            hot(p, 30)
+            assert.near(1, Exposure.heatRate(p), 1e-9)
+            hot(p, 18)                                 -- the same car with the AC turned down
+            assert.is_true(Exposure.heatRate(p) < 0)
+        end)
+
         it("moves heat exhaustion through the meter's stages and recovers as the meter falls", function()
             local p = Sim.context()
             hot(p, 30)
@@ -307,7 +316,8 @@ describe("weather", function()
             local p = Sim.context()
             local c = stroke(p)
             c.left = 1e6
-            p.facts.env.vehicleC = 9
+            p.facts.inVehicle = true
+            p.facts.env.airC = 9                       -- the cabin: vanilla adds the AC to the air
             run(p, 179)
             assert.truthy(p.state.conditions.active.heat_stroke)
             assert.equal(0, #p.body.damages)            -- cooling stops the drain

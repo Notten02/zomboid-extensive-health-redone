@@ -5,7 +5,7 @@
 -- Blood and wounds end to end in single-player mode against tests/support/fake_game.lua: body facts in, the stat
 -- and body writers out, the transfusion and blood draw commands with real (fake) items (run the way our shared
 -- actions' complete() runs them, Actions/Authority; a client can't send them), per-bag consent between two
--- split-screen players, the vanilla treatment hooks, and the stitch minigame round trip with its server checks.
+-- split-screen players, and the vanilla treatment hooks with the stitch quality roll.
 
 insulate("single-player wiring: blood and wounds", function()
     local FakeGame = require("support/fake_game")
@@ -22,8 +22,7 @@ insulate("single-player wiring: blood and wounds", function()
     game.advance(2)
 
     local received = {}
-    for _, command in ipairs({ "notice", "say", "rejected", "consentAsk", "consentResult", "stitchSession",
-        "stitchDenied" }) do
+    for _, command in ipairs({ "notice", "say", "rejected", "consentAsk", "consentResult" }) do
         received[command] = {}
         Client.on(command, function(args)
             table.insert(received[command], args)
@@ -176,23 +175,11 @@ insulate("single-player wiring: blood and wounds", function()
     end)
 
     describe("stitching", function()
-        local Exam = require("ExtensiveHealthRedone/Server/Exam")
-        local Runtime = require("ExtensiveHealthRedone/Server/Runtime")
-        local needle
-
-        -- A fresh start: past every stitch and consent rate limit, a deep wound on the part, a suture needle.
+        -- A deep wound on the part, nothing else.
         local function setup(player, partName)
-            game.realMs = game.realMs + 11000
             local part = player.body:part(partName)
             part.flags, part.additionalPain, part.infected = { deep = true }, 0, false
-            if not needle or needle.container == nil then
-                needle = doctor.inventory:add("Base.SutureNeedle")
-            end
             return part
-        end
-
-        local function last(command)
-            return received[command][#received[command]]
         end
 
         local function cleanUp(player, part)
@@ -201,167 +188,69 @@ insulate("single-player wiring: blood and wounds", function()
             part.flags, part.additionalPain, part.infected = {}, 0, false
         end
 
-        it("applies a rough stitch's outcome when the vanilla stitch completes", function()
+        it("rolls the stitch quality from the doctor's First Aid when the vanilla stitch completes", function()
             local arm = setup(doctor, "ForeArm_L")
-            Client.send(doctor, "stitch.begin", { part = 2 })
-            local session = last("stitchSession")
-            assert.equal(2, session.part)
-            game.realMs = game.realMs + 6000             -- a plausible minigame
-            Client.send(doctor, "stitch.result", { session = session.id, misses = 3, outcome = "success", started = true })
-            game.float = 0.1
+            doctor.firstAid = 0
+            game.float = 0.1                             -- poor at First Aid 0, and every roll after it succeeds
             ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = true })
             game.float = nil
             assert.equal("ForeArm_L", state(doctor).conditions.active.cellulitis.source)
-            assert.equal(5, arm.additionalPain)
-            -- The session is used up: a second result is ignored.
-            Client.send(doctor, "stitch.result", { session = session.id, misses = 9, outcome = "failed", started = true })
-            assert.equal(5, arm.additionalPain)
-            cleanUp(doctor, arm)
-        end)
-
-        it("won't let another player open a session or hurt the patient without consent", function()
-            local arm = setup(patient, "ForeArm_R")
-            local sessions = #received.stitchSession
-            Client.send(doctor, "stitch.begin", { target = "sp:1", part = 3 })
-            assert.equal(sessions, #received.stitchSession)
-            assert.equal("no_consent", last("stitchDenied").reason)
-            Client.send(doctor, "stitch.result", { session = 1, misses = 20, outcome = "failed", started = true })
-            Client.send(doctor, "stitch.result", { session = 999, misses = 20, outcome = "failed", started = true })
-            assert.equal(0, arm.additionalPain)
-            assert.is_nil(state(patient).conditions.active.cellulitis)
-            cleanUp(patient, arm)
-        end)
-
-        it("stitches another player with a stitch permit, and with an exam session", function()
-            local arm = setup(patient, "ForeArm_R")
-            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "stitch" })
-            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "stitch", accepted = true })
-            Client.send(doctor, "stitch.begin", { target = "sp:1", part = 3 })
-            local session = last("stitchSession")
-            assert.equal(3, session.part)
-            game.realMs = game.realMs + 6000
-            Client.send(doctor, "stitch.result", { session = session.id, misses = 0, outcome = "success", started = true })
-            assert.is_true(game.logged("claims an excellent stitch on sp:1 ForeArm_R"))
-            arm.additionalPain = 10
-            ISStitch.complete({ character = doctor, otherPlayer = patient, bodyPart = arm, doIt = true })
-            assert.equal(5, arm.additionalPain)          -- excellent: -5
-            cleanUp(patient, arm)
-
-            local leg = setup(patient, "LowerLeg_L")
-            Runtime.permits:forget("sp:1")
-            Client.send(doctor, "stitch.begin", { target = "sp:1", part = 13 })
-            assert.equal("no_consent", last("stitchDenied").reason)
-            local sessions = #received.stitchSession
-            -- An exam session (Server/Exam) is consent too; stubbed so this test doesn't build the exam's model.
-            local isExamining = Exam.isExamining
-            ---@diagnostic disable-next-line: duplicate-set-field
-            Exam.isExamining = function(doctorKey, patientKey) return doctorKey == "sp:0" and patientKey == "sp:1" end
-            Client.send(doctor, "stitch.begin", { target = "sp:1", part = 13 })
-            Exam.isExamining = isExamining
-            assert.equal(sessions + 1, #received.stitchSession)
-            cleanUp(patient, leg)
-        end)
-
-        it("ignores a failed attempt once the doctor has walked out of range", function()
-            local arm = setup(patient, "ForeArm_R")
-            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "stitch" })
-            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "stitch", accepted = true })
-            Client.send(doctor, "stitch.begin", { target = "sp:1", part = 3 })
-            local session = last("stitchSession")
-            doctor.x = 110
-            Client.send(doctor, "stitch.result", { session = session.id, misses = 9, outcome = "failed", started = true })
-            doctor.x = 100
-            assert.equal(0, arm.additionalPain)
-            assert.is_true(game.logged("stitch result ignored: out of range of sp:1"))
-            Runtime.permits:forget("sp:1")
-            cleanUp(patient, arm)
-        end)
-
-        it("refuses a doctor without a suture needle or a needle and thread", function()
-            local arm = setup(doctor, "Hand_L")
-            doctor.inventory:Remove(needle)
-            Client.send(doctor, "stitch.begin", { part = 0 })
-            assert.equal("no_needle", last("stitchDenied").reason)
-            local sewing = doctor.inventory:add("Base.Needle")
-            Client.send(doctor, "stitch.begin", { part = 0 })
-            assert.equal("no_needle", last("stitchDenied").reason)
-            local thread = doctor.inventory:add("Base.Thread")
-            local sessions = #received.stitchSession
-            Client.send(doctor, "stitch.begin", { part = 0 })
-            assert.equal(sessions + 1, #received.stitchSession)
-            doctor.inventory:Remove(sewing)
-            doctor.inventory:Remove(thread)
-            cleanUp(doctor, arm)
-        end)
-
-        it("counts a success reported faster than a plausible minigame as poor", function()
-            local arm = setup(doctor, "ForeArm_L")
-            Client.send(doctor, "stitch.begin", { part = 2 })
-            game.realMs = game.realMs + 2000             -- under Stitch.MIN_SECONDS (4.2 s)
-            Client.send(doctor, "stitch.result",
-                { session = last("stitchSession").id, misses = 0, outcome = "success", started = true })
-            assert.is_true(game.logged("faster than"))
-            ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = true })
-            assert.equal(12, arm.additionalPain)         -- poor, not excellent (-5)
-            cleanUp(doctor, arm)
-        end)
-
-        it("counts a vanilla stitch without a minigame result as poor, unless the minigame is off", function()
-            local arm = setup(doctor, "ForeArm_L")
-            ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = true })
             assert.equal(12, arm.additionalPain)
-            assert.is_true(game.logged("stitch without minigame result"))
+            assert.is_true(arm.infected)
             cleanUp(doctor, arm)
 
             arm = setup(doctor, "ForeArm_L")
-            game.sandbox.StitchMinigameEnabled = false
+            doctor.firstAid = 10
+            game.float = 0.1                             -- stable at First Aid 10: nothing happens
             ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = true })
-            game.sandbox.StitchMinigameEnabled = nil
+            game.float = nil
+            doctor.firstAid = 0
             assert.equal(0, arm.additionalPain)
+            assert.is_nil(state(doctor).conditions.active.cellulitis)
+            cleanUp(doctor, arm)
+        end)
+
+        it("rolls for a stitch on another player with the doctor's First Aid", function()
+            local arm = setup(patient, "ForeArm_R")
+            doctor.firstAid, patient.firstAid = 10, 0
+            arm.additionalPain = 10
+            game.float = 0.99                            -- excellent: -5 pain
+            ISStitch.complete({ character = doctor, otherPlayer = patient, bodyPart = arm, doIt = true })
+            game.float = nil
+            doctor.firstAid, patient.firstAid = 0, 0
+            assert.equal(5, arm.additionalPain)
+            cleanUp(patient, arm)
+        end)
+
+        it("rolls nothing for glass in the wound, a removed stitch or a wound already stitched", function()
+            game.float = 0.0
+            local arm = setup(doctor, "ForeArm_L")
+            arm.flags.glass = true
+            ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = true })
+            arm.flags = { deep = true, stitched = true }
+            ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = true })
+            ISStitch.complete({ character = doctor, otherPlayer = doctor, bodyPart = arm, doIt = false })
+            game.float = nil
+            assert.equal(0, arm.additionalPain)
+            assert.is_nil(state(doctor).conditions.active.cellulitis)
             cleanUp(doctor, arm)
         end)
 
         it("shows one consent prompt per doctor at a time, and none for a while after a no", function()
             game.realMs = game.realMs + 11000
             local asks = #received.consentAsk
-            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "stitch" })
+            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "exam" })
             Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "exam" })
             assert.equal(asks + 1, #received.consentAsk)
-            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "stitch", accepted = false })
+            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "exam", accepted = false })
             game.realMs = game.realMs + 11000
-            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "stitch" })
+            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "exam" })
             assert.equal(asks + 1, #received.consentAsk)
             game.realMs = game.realMs + 20000            -- past the 30 s cooldown
-            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "stitch" })
+            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "exam" })
             assert.equal(asks + 2, #received.consentAsk)
-            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "stitch", accepted = false })
+            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "exam", accepted = false })
             game.realMs = game.realMs + 31000
-        end)
-
-        it("adds nothing when a vanilla stitch on another player had no consent and no minigame", function()
-            local arm = setup(patient, "ForeArm_R")
-            Runtime.permits:forget("sp:1")
-            ISStitch.complete({ character = doctor, otherPlayer = patient, bodyPart = arm, doIt = true })
-            assert.equal(0, arm.additionalPain)
-            assert.is_nil(state(patient).conditions.active.cellulitis)
-            assert.is_true(game.logged("without consent or minigame result: no roll"))
-            cleanUp(patient, arm)
-        end)
-
-        it("harms another player's part once per consent window, however often a stitch fails", function()
-            local arm = setup(patient, "ForeArm_R")
-            Client.send(doctor, "consent.ask", { target = "sp:1", purpose = "stitch" })
-            Client.send(patient, "consent.answer", { from = "sp:0", purpose = "stitch", accepted = true })
-            for _ = 1, 3 do
-                game.realMs = game.realMs + 3000         -- inside the stitch rate limit
-                Client.send(doctor, "stitch.begin", { target = "sp:1", part = 3 })
-                Client.send(doctor, "stitch.result",
-                    { session = last("stitchSession").id, misses = 20, outcome = "failed", started = true })
-            end
-            assert.equal(10, arm.additionalPain)         -- one failed attempt's pain, not three
-            assert.is_true(game.logged("repeated stitch failed on sp:1 ForeArm_R ignored"))
-            Runtime.permits:forget("sp:1")
-            cleanUp(patient, arm)
         end)
     end)
 

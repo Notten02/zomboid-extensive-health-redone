@@ -27,7 +27,7 @@ Both authors publicly opened their mods for others to continue. Their Workshop p
 
 | Content | Location in this repo | Count |
 |---|---|---|
-| Textures (item icons, disease and moodle icons, UI tabs, minigame art) | `Contents/mods/ExtensiveHealthRedone/common/media/textures/` | 178 |
+| Textures (item icons, disease and moodle icons, UI tabs, minigame art) | `Contents/mods/ExtensiveHealthRedone/common/media/textures/` | 172 |
 | Sounds (coughs, sneezes, delirium audio) | `common/media/sound/` | 23 |
 | 3D models | `common/media/models_X/EHR/` | 3 |
 | Trait icons | `common/media/ui/Traits/` | 2 |

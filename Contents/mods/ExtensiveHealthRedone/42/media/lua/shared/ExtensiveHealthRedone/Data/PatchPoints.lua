@@ -7,22 +7,15 @@
 -- named: for a timed action's new(), a wrapper with vanilla's exact parameter names (Core/PatchPoints header). Copy
 -- them from vanilla's new(); tests/patch_points_spec checks them against the Umbrella stubs.
 --
--- Outcome-changing intercepts are used for five things only: the stitch minigame, lockjaw refusing food, insomnia
--- refusing sleep, the PrimaryHealthPanel option opening the EHR Monitor where vanilla opens its Health tab, and the
--- admin chat commands (/ehrfullheal, /ehrreset, /ehrinspect) kept from vanilla's server command path.
+-- Outcome-changing intercepts are used for four things only: lockjaw refusing food, insomnia refusing sleep, the
+-- PrimaryHealthPanel option opening the EHR Monitor where vanilla opens its Health tab, and the admin chat commands
+-- (/ehrfullheal, /ehrreset, /ehrinspect) kept from vanilla's server command path.
 
 return {
     -- Wound model (Server/Health): a disinfected wound, an alcoholic bandage, a finished stitch.
     { name = "disinfectComplete", path = "ISDisinfect.complete", side = "server" },
     { name = "bandageComplete", path = "ISApplyBandage.complete", side = "server" },
     { name = "stitchComplete", path = "ISStitch.complete", side = "server" },
-    -- Stitch minigame (Client/StitchMinigame): intercepts the vanilla stitch action to run the minigame first.
-    { name = "stitchNew", path = "ISStitch.new", side = "client",
-      named = function(call)
-          return function(self, character, otherPlayer, item, bodyPart, doIt)
-              return call(self, character, otherPlayer, item, bodyPart, doIt)
-          end
-      end },
     -- Eating: vanilla antibiotics on infected wounds (Server/Health); tetanus lockjaw refuses food (both sides).
     { name = "eatComplete", path = "ISEatFoodAction.complete", side = "server" },
     { name = "eatValid", path = "ISEatFoodAction.isValid", side = "client" },

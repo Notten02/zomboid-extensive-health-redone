@@ -146,8 +146,6 @@
     "Sandbox_EHR_PatientZeroTraitDisabled_tooltip": "啟用後，零號病人在角色建立時隱藏，基因治療只會治癒目前的 Knox 感染，不會給予永久免疫。",
     "Sandbox_EHR_DebugMode": "偵錯模式",
     "Sandbox_EHR_DebugMode_tooltip": "啟用 EHR 偵錯選單存取（按 G）。也啟用控制台日誌記錄。不需要 Steam -debug 標誌。在多人遊戲中，還需要管理員權限。",
-    "Sandbox_EHR_StitchMinigameEnabled": "啟用傷口縫合小遊戲",
-    "Sandbox_EHR_StitchMinigameEnabled_tooltip": "啟用後，縫合深度傷口時會先進行簡短的EHR縫合小遊戲，再執行原版縫合動作。禁用後使用原版縫合。",
     "Sandbox_EHR_TetanusChanceMultiplier": "破傷風感染機率倍率",
     "Sandbox_EHR_TetanusChanceMultiplier_tooltip": "調整帶玻璃的深度傷口導致破傷風的判定機率。 <LINE> 1.0 = 當前平衡。 <LINE> 0.5 = 一半機率。 <LINE> 0 = 禁用感染判定，但不隱藏疾病。",
     "Sandbox_EHR_FoodPoisoningChanceMultiplier": "食物中毒機率倍率",
