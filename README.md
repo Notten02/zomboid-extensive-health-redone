@@ -25,8 +25,7 @@ Gameplay matches the original; the code does not.
 ## Compatibility with the original
 
 - Mod ID `ExtensiveHealthRedone`. It cannot be enabled together with the original (`ExtensiveHealthReworkEvolved`) or
-  its predecessor (`EHR`), nor with Lifestyle: Hobbies (`LifestyleHobbies`), which overwrites the saved health state
-  (see `docs/incompetable/Lifestyle-Hobbies.md`).
+  its predecessor (`EHR`).
 - The item module `ExtensiveHealth`, every item ID and every sandbox option name are kept, so existing saves and server
   configs carry over. On first load, long-term character data (blood type, disease knowledge, immunity, Knox
   gene-therapy and Patient Zero flags) is imported, and active illnesses and treatments are reset.
@@ -36,8 +35,8 @@ Gameplay matches the original; the code does not.
 **Players:** subscribe on the
 [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3824731938), enable *Extensive Health Redone*
 in the mod list, and disable the original. Needs Build 42.21 or newer. Optional:
-MoodleFramework, Indoor Climate Redone, Real Room Temperature 2.0, The Only Cure, Hardship: Emotions. Not supported:
-Lifestyle: Hobbies.
+MoodleFramework, Indoor Climate Redone, Real Room Temperature 2.0, The Only Cure, Hardship: Emotions. Lifestyle:
+Hobbies works beside it (see `docs/competability/Lifestyle-Hobbies.md`).
 
 **From source:** `tools/deploy-dev.sh` copies `Contents/` into `~/Zomboid/Workshop/ExtensiveHealthRedone/` (the game
 loads local mods from there, not through a symlink); enable the mod in the game's mod list. Run it again after each
@@ -149,6 +148,9 @@ and a world without zombies, since attacks cancel the treatment.
 `EHROnlyCureE2E` cuts a hand off with The Only Cure's own action (that mod must be in the bench: its Workshop folder
 `mods/The-Only-Cure`) and checks our amputation state, the stump roll and the action lengths on both sides. It needs
 one client.
+`EHRLifestyleE2E` checks that our state stays in the player's modData through Lifestyle: Hobbies' saves, its own and a
+stale one sent the same way (that mod must be in the bench: its Workshop folder `mods/Lifestyle`). It needs one client;
+the server log must also show our warning that names Lifestyle.
 
 `tools/test.sh` first runs `tools/check-kahlua.lua`, which rejects Lua the game can't run: anything that fails
 `luac5.1 -p` (goto, `//`, bitwise operators) and uses of `io`, `os`, `debug`, `load` and 5.2+ library functions.
