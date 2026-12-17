@@ -1,9 +1,9 @@
 -- LuaLS's bundled luassert definitions omit the optional failure-message argument.
 ---@diagnostic disable: redundant-parameter, missing-fields, inject-field
--- The client files load against stand-ins for the vanilla UI classes, register their handlers, and behave: the stitch
--- minigame replaces the vanilla stitch action, lockjaw refuses food, the medication menu offers, refuses and warns
--- from the mirror and its action reaches the server once, consent routes answers by purpose, combat stimulants put
--- weapon speed back, and the wake and sleep messages follow the server.
+-- The client files load against stand-ins for the vanilla UI classes, register their handlers, and behave: lockjaw
+-- refuses food, the medication menu offers, refuses and warns from the mirror and its action reaches the server once,
+-- consent routes answers by purpose, combat stimulants put weapon speed back, and the wake and sleep messages follow
+-- the server.
 -- The panels themselves (drawing, clicks) need the game; this catches wiring and load mistakes.
 
 insulate("client files", function()
@@ -140,7 +140,6 @@ insulate("client files", function()
     local Effects = require("ExtensiveHealthRedone/Client/Effects")
     require("ExtensiveHealthRedone/Client/BloodMenu")
     require("ExtensiveHealthRedone/Client/Consent")
-    require("ExtensiveHealthRedone/Client/StitchMinigame")
     local MedicationMenu = require("ExtensiveHealthRedone/Client/MedicationMenu")
     local ItemTooltip = require("ExtensiveHealthRedone/Client/ItemTooltip")
     local Moodles = require("ExtensiveHealthRedone/Client/Moodles")
@@ -162,41 +161,6 @@ insulate("client files", function()
         assert.equal("UI_EHR_Dialogue_Blood_Stage1", player.said[#player.said])
         Transport.toClient(player, "notice", { key = "UI_EHR_MedAction_RequiresIVKit", owner = "sp:0" })
         assert.equal("UI_EHR_MedAction_RequiresIVKit", HaloTextHelper.shown[#HaloTextHelper.shown])
-    end)
-
-    it("replaces the vanilla stitch action with the minigame for a deep wound without glass", function()
-        local part = player.body:part("ForeArm_L")
-        part.flags.deep = true
-        local action = ISStitch:new(player, player, { thread = true }, part, true)
-        assert.equal("ExtensiveHealthRedoneStitchOpen", action.Type)
-        part.flags.glass = true
-        local vanilla = ISStitch:new(player, player, { thread = true }, part, true)
-        assert.is_nil(vanilla.Type)
-        part.flags.glass = nil
-        game.sandbox.StitchMinigameEnabled = false
-        assert.is_nil(ISStitch:new(player, player, { thread = true }, part, true).Type)
-        game.sandbox.StitchMinigameEnabled = nil
-        part.flags = {}
-    end)
-
-    it("opens the minigame only once the server has opened a session", function()
-        local StitchMinigame = require("ExtensiveHealthRedone/Client/StitchMinigame")
-        local part = player.body:part("ForeArm_L")
-        part.flags.deep = true
-        ISStitch:new(player, player, { thread = true }, part, true):perform()
-        assert.is_nil(StitchMinigame.panel())
-        assert.equal("UI_EHR_StitchMinigame_NoNeedle", HaloTextHelper.shown[#HaloTextHelper.shown])
-        local needle = player.inventory:add("Base.SutureNeedle")
-        ISStitch:new(player, player, needle, part, true):perform()
-        local panel = StitchMinigame.panel()
-        assert.truthy(panel)
-        assert.truthy(panel.session)
-        function panel.setVisible() end
-        function panel.removeFromUIManager() end
-        panel:close()
-        assert.is_nil(StitchMinigame.panel())
-        player.inventory:Remove(needle)
-        part.flags = {}
     end)
 
     it("refuses food while the mirrored tetanus locks the jaw", function()

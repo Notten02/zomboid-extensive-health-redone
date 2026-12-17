@@ -2,7 +2,7 @@
 -- 2 without a sleep aid, caffeine, beta blockers, a medication's insomnia side effect; state.effects.sleepBy names
 -- the one to mention). Every vanilla way to sleep (bed, ground, vehicle seat, controller
 -- prompt) ends in ISWorldObjectContextMenu.onSleepWalkToComplete, so one intercept covers them all (42.21 no longer
--- uses ISSleepDialog). Like the stitch minigame and lockjaw, this is one of the few intercepts
+-- uses ISSleepDialog). Like lockjaw, this is one of the few intercepts
 -- Core/PatchPoints allows. Vanilla's forced sleep at exhaustion and our own blackouts don't pass through it.
 
 local Patches = require "ExtensiveHealthRedone/Game/Patches"

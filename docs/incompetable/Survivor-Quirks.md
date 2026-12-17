@@ -16,8 +16,8 @@ Survivor Quirks replaces these vanilla methods, and so do we (each wraps the one
 | `ISStitch.complete` | client `SQ_Effects.lua:1003-1026` and server `SQ_ServerWraps.lua:57-78` | stitch result (`stitchComplete`) |
 | `populateTraitList`, `setSandboxVars` | `SQ_TraitToggle.lua` (around :118-134) | Patient Zero trait toggle (`traitListPopulated`, `sandboxVarsSet`) |
 
-Its wraps call the original and return its result; ours are applied at game boot, after all file-load wraps, so ours is the outermost and only observes (it never changes arguments or results, except our five listed intercepts: the stitch minigame, lockjaw refusing food, insomnia refusing sleep, the primary health panel option and the admin chat commands).
+Its wraps call the original and return its result; ours are applied at game boot, after all file-load wraps, so ours is the outermost and only observes (it never changes arguments or results, except our four listed intercepts: lockjaw refusing food, insomnia refusing sleep, the primary health panel option and the admin chat commands).
 
-Its wrappers read fields of the stitch action (`self.doIt`, `self.otherPlayer`); our `ISStitch.new` intercept only returns our own action for the minigame, so those fields stay intact.
+Its wrappers read fields of the stitch action (`self.doIt`, `self.otherPlayer`); we don't wrap `ISStitch.new`, so those fields stay intact.
 
 Its items, traits and commands use its own module and ids; no ID, ModData key, global or command clash was found.

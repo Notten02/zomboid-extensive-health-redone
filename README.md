@@ -7,7 +7,7 @@ courses, an immune system and medical knowledge, and is multiplayer-safe with th
 Gameplay matches the original; the code does not.
 
 - **Blood and wounds:** blood volume and types, transfusion, bleeding, wound infection, sepsis, cellulitis, tetanus and
-  the stitch minigame.
+  stitch quality from First Aid.
 - **Diseases:** food-borne, weather, corpse, scabies, concussion, mental and Knox, with the Knox items.
 - **Hands and feet:** foot blisters, trench foot and frostbite from your socks, shoes, gloves and the cold, with
   gangrene as the worst outcome; blister patches and foot powder.
@@ -118,8 +118,8 @@ intents.
   a full snapshot is sent only when a client asks (on join or a stale mirror). `Game/Transport` uses the network in
   MP and direct calls in single player.
 - **Vanilla patches:** each wrapped vanilla method is one entry in `Data/PatchPoints.lua`; features attach listeners
-  through `Game/Patches`. Listeners observe; the only two that change an outcome (`intercept`) are the stitch
-  minigame and the tetanus lockjaw.
+  through `Game/Patches`. Listeners observe; the few that change an outcome (`intercept`) are listed at the top
+  of that file, such as the tetanus lockjaw.
 - **Debug:** with sandbox `DebugMode` (and the medical-cheat capability in MP), G opens a debug window.
 
 **Changing items we don't own** (vanilla or other mods) never redefines the whole item in a script file. Each change

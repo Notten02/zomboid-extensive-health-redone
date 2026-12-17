@@ -146,8 +146,6 @@
     "Sandbox_EHR_PatientZeroTraitDisabled_tooltip": "Коли ввімкнено, Patient Zero приховано під час створення персонажа, а Gene Therapy лише лікує поточну інфекцію Knox без постійного імунітету.",
     "Sandbox_EHR_DebugMode": "Режим налагодження",
     "Sandbox_EHR_DebugMode_tooltip": "Увімкніть доступ до меню налагодження EHR (натисніть G). Також дозволяє вести журнал консолі. НЕ вимагає прапора налагодження Steam. У багатокористувацькій грі також потрібні права адміністратора.",
-    "Sandbox_EHR_StitchMinigameEnabled": "Увімкнути мінігру накладання швів",
-    "Sandbox_EHR_StitchMinigameEnabled_tooltip": "Якщо ввімкнено, перед стандартною дією зашивання глибокої рани відкривається коротка мінігра EHR. Вимкніть для стандартного зашивання.",
     "Sandbox_EHR_TetanusChanceMultiplier": "Множник імовірності правця",
     "Sandbox_EHR_TetanusChanceMultiplier_tooltip": "Змінює ймовірність зараження правцем через глибокі рани зі склом. <LINE> 1.0 = поточний баланс. <LINE> 0.5 = удвічі менша ймовірність. <LINE> 0 = зараження вимкнено, але хвороба залишається видимою.",
     "Sandbox_EHR_FoodPoisoningChanceMultiplier": "Множник імовірності харчового отруєння",

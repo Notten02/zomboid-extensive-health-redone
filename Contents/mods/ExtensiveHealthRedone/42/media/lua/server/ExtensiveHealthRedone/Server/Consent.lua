@@ -6,7 +6,6 @@
 -- Purposes:
 --   medicate, transfuse  per dose: the ask names the item in the doctor's inventory, the prompt shows it, and the
 --                        permit ("medicate:<item id>") covers that one item, used up by the command that applies it.
---   stitch               stitching another player: one permit for PERMIT_SECONDS, any wound.
 --   exam                 no permit: a yes starts an exam session (Server/Exam registers the starter).
 --
 -- With the sandbox option SkipTreatmentConsent on, the server answers every ask with a yes itself: the patient gets no
@@ -31,7 +30,6 @@ local Consent = {}
 Consent.PURPOSES = {
     medicate = { item = true },
     transfuse = { item = true },
-    stitch = {},
     exam = {},
 }
 local PURPOSE_NAMES = {}

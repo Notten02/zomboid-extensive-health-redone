@@ -7,14 +7,10 @@ local LuaSource = require("LuaSource")
 local LUA = "Contents/mods/ExtensiveHealthRedone/42/media/lua/"
 local UI_JSON = LUA .. "shared/Translate/EN/UI.json"
 
--- Keys the code builds from parts: "UI_EHR_StitchMinigame_" .. key, "UI_EHR_Consent_Ask_" .. purpose, "UI_EHR_Consent_AskItem_" .. purpose.
+-- Keys the code builds from parts: "UI_EHR_Consent_Ask_" .. purpose, "UI_EHR_Consent_AskItem_" .. purpose.
 local BUILT = {
-    "UI_EHR_StitchMinigame_Title", "UI_EHR_StitchMinigame_Target", "UI_EHR_StitchMinigame_Hint",
-    "UI_EHR_StitchMinigame_Quality", "UI_EHR_StitchMinigame_Misses", "UI_EHR_StitchMinigame_Cancel",
-    "UI_EHR_StitchMinigame_Excellent", "UI_EHR_StitchMinigame_Stable", "UI_EHR_StitchMinigame_Rough",
-    "UI_EHR_StitchMinigame_Poor", "UI_EHR_StitchMinigame_Steady", "UI_EHR_StitchMinigame_FailLine",
-    "UI_EHR_Consent_Ask_transfuse", "UI_EHR_Consent_Ask_medicate", "UI_EHR_Consent_Ask_stitch",
-    "UI_EHR_Consent_Ask_exam", "UI_EHR_Consent_AskItem_medicate", "UI_EHR_Consent_AskItem_transfuse",
+    "UI_EHR_Consent_Ask_transfuse", "UI_EHR_Consent_Ask_medicate", "UI_EHR_Consent_Ask_exam",
+    "UI_EHR_Consent_AskItem_medicate", "UI_EHR_Consent_AskItem_transfuse",
     -- UI/MiniHealth: "UI_EHR_Mini_DiseaseStage_" .. stage, "UI_EHR_Mini_SepsisStage_" .. stage.
     "UI_EHR_Mini_DiseaseStage_1", "UI_EHR_Mini_DiseaseStage_2", "UI_EHR_Mini_DiseaseStage_3",
     "UI_EHR_Mini_DiseaseStage_4", "UI_EHR_Mini_SepsisStage_1", "UI_EHR_Mini_SepsisStage_2",

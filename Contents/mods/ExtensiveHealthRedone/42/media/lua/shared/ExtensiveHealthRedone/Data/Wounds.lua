@@ -44,24 +44,11 @@ return {
     },
 
     stitch = {
-        POINTS = 12,
-        MISS_QUALITY = 0.13,        -- quality = max(MIN_QUALITY, 1 - misses * MISS_QUALITY)
-        MIN_QUALITY = 0.35,
-        GREAT = 0.90, STABLE = 0.72, ROUGH = 0.55,   -- quality bands: >= GREAT excellent, >= STABLE, >= ROUGH, else poor
-        CELLULITIS_CHANCE = 0.40,   -- rough or poor stitch, and a failed or cancelled attempt below STABLE
+        -- Band chances at First Aid 0 and 10, linear between; "stable" is the rest (45 % at every level).
+        BANDS = { excellent = { 0.05, 0.50 }, rough = { 0.30, 0.03 }, poor = { 0.20, 0.02 } },
+        CELLULITIS_CHANCE = 0.40,   -- rough or poor stitch
         VERY_POOR_INFECTION = 0.30, -- poor stitch: chance of a vanilla wound infection if the wound wasn't infected
-        PAIN = { great = -5, rough = 5, poor = 12, failed = 10 },
-        RANGE = 3,                  -- tiles to the patient
-        SESSION_SECONDS = 180,      -- a minigame session must report within this real time
-        RESULT_SECONDS = 120,       -- a success must be followed by the vanilla stitch within this real time
-        ABORT_WINDOW_SECONDS = 180, -- a failed stitch on someone else harms a part once in this real time
-        -- The fastest plausible click rate on the moving points. A success reported sooner than
-        -- POINTS * MIN_SECONDS_PER_POINT real seconds (12 * 0.35 = 4.2 s) after stitch.begin counts as poor.
-        MIN_SECONDS_PER_POINT = 0.35,
-        -- What vanilla's stitch menu accepts (ISHealthPanel HStitch): a suture needle, or a sewing needle and thread
-        -- (item type, or the vanilla ItemTag name).
-        ITEMS = { suture = "SutureNeedle", needle = "Needle", thread = "Thread",
-                  needleTag = "SEWING_NEEDLE", threadTag = "THREAD" },
-        FAIL_LINE = "UI_EHR_StitchMinigame_FailLine",
+        PAIN = { great = -5, rough = 5, poor = 12 },
+        RANGE = 3,                  -- tiles to the patient for treatments on another player (Actions/Common)
     },
 }

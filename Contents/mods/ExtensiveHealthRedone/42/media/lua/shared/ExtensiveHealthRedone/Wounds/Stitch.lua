@@ -1,13 +1,6 @@
--- Stitch minigame rules: quality from misses, and what a stitch of that quality does. The client runs the minigame
--- and reports misses; the server applies the outcome (rolls happen here, on the authority).
--- A failed or cancelled poor attempt rolls cellulitis, a very poor stitch can infect the wound, and immunity modifies
--- the cellulitis chance. A great stitch doesn't clear infections.
--- Server/Health: stitching another player needs consent, the doctor must carry a stitching item, a success faster
--- than Stitch.MIN_SECONDS counts as poor, and with the minigame on a vanilla stitch that arrives without a minigame
--- result counts as poor.
--- Residual trust: the miss count is the client's. A modified client can wait out MIN_SECONDS and claim
--- 0 misses ("excellent"); the server logs every excellent claim with its duration so admins can spot it. The gain is
--- capped at one excellent stitch per wound (less pain, no cellulitis roll).
+-- Stitch quality: a finished stitch of a deep wound rolls a quality band from the doctor's First Aid, and the server
+-- (Server/Health) applies what a stitch of that band does. A rough or poor stitch rolls cellulitis, a poor one can
+-- infect the wound, and immunity modifies the cellulitis chance. A great stitch doesn't clear infections.
 
 local Data = require("ExtensiveHealthRedone/Data/Wounds").stitch
 local Engine = require "ExtensiveHealthRedone/Conditions/Engine"
@@ -16,28 +9,32 @@ local Risk = require "ExtensiveHealthRedone/Conditions/Risk"
 
 local Stitch = {}
 
--- The shortest real time a finished minigame can take (Data/Wounds MIN_SECONDS_PER_POINT).
-Stitch.MIN_SECONDS = Data.POINTS * Data.MIN_SECONDS_PER_POINT
-
--- Misses allowed before the attempt fails: 4 at First Aid 0-3, 5 at 4-7, 6 at 8-10.
-function Stitch.maxMisses(firstAid)
-    return math.min(6, 4 + math.floor((firstAid or 0) / 4))
-end
-
-function Stitch.quality(misses)
-    return math.max(Data.MIN_QUALITY, 1 - misses * Data.MISS_QUALITY)
-end
-
--- "excellent", "stable", "rough" or "poor".
-function Stitch.band(quality)
-    if quality >= Data.GREAT then
-        return "excellent"
-    elseif quality >= Data.STABLE then
-        return "stable"
-    elseif quality >= Data.ROUGH then
-        return "rough"
+-- The chance of each band at a First Aid level (0-10): Data/Wounds BANDS, linear between level 0 and level 10.
+-- "stable" takes what the others leave.
+function Stitch.bandChances(firstAid)
+    local t = math.max(0, math.min(1, (firstAid or 0) / 10))
+    local chances = {}
+    local rest = 1
+    for _, band in ipairs({ "excellent", "rough", "poor" }) do
+        local range = Data.BANDS[band]
+        chances[band] = range[1] + (range[2] - range[1]) * t
+        rest = rest - chances[band]
     end
-    return "poor"
+    chances.stable = rest
+    return chances
+end
+
+-- "excellent", "stable", "rough" or "poor". A low roll is a bad stitch.
+function Stitch.rollBand(rng, firstAid)
+    local chances = Stitch.bandChances(firstAid)
+    local r = rng.float()
+    for _, band in ipairs({ "poor", "rough", "stable" }) do
+        if r < chances[band] then
+            return band
+        end
+        r = r - chances[band]
+    end
+    return "excellent"
 end
 
 -- Immunity modifies the chance (Conditions/Risk).
@@ -67,24 +64,6 @@ function Stitch.applyBand(p, defs, part, band, wasInfected)
             p.body:infect(part, "stitch")
             result.infected = true
         end
-        result.cellulitis = rollCellulitis(p, defs, part)
-    end
-    return result
-end
-
--- A finished stitch with that many misses.
-function Stitch.applySuccess(p, defs, part, misses, wasInfected)
-    return Stitch.applyBand(p, defs, part, Stitch.band(Stitch.quality(misses)), wasInfected)
-end
-
--- A failed or cancelled attempt. started: at least one point was tried. Failure hurts; a dirty attempt (below
--- "stable") rolls cellulitis.
-function Stitch.applyAbort(p, defs, part, misses, started, failed)
-    local result = { cellulitis = false }
-    if failed then
-        p.body:addPain(part, "stitch", Data.PAIN.failed)
-    end
-    if started and Stitch.quality(misses) < Data.STABLE then
         result.cellulitis = rollCellulitis(p, defs, part)
     end
     return result

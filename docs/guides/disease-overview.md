@@ -473,8 +473,9 @@ mod's **Clean Wound** works like disinfecting during the incubation.
 
 ## Cellulitis
 
-**Cause:** a **rough or poor stitch** from the stitching minigame, or a failed or cancelled stitch below the stable
-quality. **40%**, modified by immunity (sensitivity 0.90). Excellent and stable stitches never trigger it.
+**Cause:** a **rough or poor stitch**. Each stitch of a deep wound rolls its quality from the stitcher's First Aid: at
+level 0, 30% rough and 20% poor; at level 10, 3% rough and 2% poor. A rough or poor stitch triggers it **40%** of the
+time, modified by immunity (sensitivity 0.90). Excellent and stable stitches never trigger it.
 
 **Timing:** incubation 12 to 36 hours, then 3 to 6 days. **Untreated, it turns into Sepsis** as it reaches stage 4.
 
@@ -487,7 +488,7 @@ quality. **40%**, modified by immunity (sensitivity 0.90). Excellent and stable 
 **Treatment:** **Prescription** or **Broad Spectrum Antibiotics** or **Antibiotic Ointment** (72 hours), **Plant-Based
 Antibiotics** or homemade ointment (120 hours), **IV Antibiotics** (36 hours), **IV Vancomycin** (48 hours). Relief:
 Anti-Inflammatory Pills, Antipyretic Tablets.
-**Prevention:** clean the wound before stitching, and stitch carefully. At most two misses is a "stable" stitch.
+**Prevention:** let the most skilled First Aid hand do the stitching.
 
 ## Gangrene
 

@@ -146,8 +146,6 @@
     "Sandbox_EHR_PatientZeroTraitDisabled_tooltip": "Si esta activado, Paciente cero se oculta durante la creacion del personaje y la terapia genica solo cura la infeccion Knox actual sin otorgar inmunidad permanente.",
     "Sandbox_EHR_DebugMode": "Modo debug",
     "Sandbox_EHR_DebugMode_tooltip": "Activa el menu debug EHR (tecla G). Tambien activa logs. En multi, admin requerido.",
-    "Sandbox_EHR_StitchMinigameEnabled": "Activar minijuego de sutura",
-    "Sandbox_EHR_StitchMinigameEnabled_tooltip": "Al activarlo, suturar heridas profundas abre un breve minijuego de sutura de EHR antes de la acción de sutura original. Desactívalo para usar la sutura original.",
     "Sandbox_EHR_TetanusChanceMultiplier": "Multiplicador de probabilidad de tétanos",
     "Sandbox_EHR_TetanusChanceMultiplier_tooltip": "Ajusta la probabilidad de contraer tétanos por heridas profundas con cristales. <LINE> 1.0 = equilibrio actual. <LINE> 0.5 = la mitad de probabilidad. <LINE> 0 = desactiva la probabilidad sin ocultar la enfermedad.",
     "Sandbox_EHR_FoodPoisoningChanceMultiplier": "Multiplicador de probabilidad de intoxicación alimentaria",

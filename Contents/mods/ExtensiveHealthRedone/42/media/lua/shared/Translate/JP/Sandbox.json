@@ -146,8 +146,6 @@
     "Sandbox_EHR_PatientZeroTraitDisabled_tooltip": "有効にすると、キャラクター作成時に Patient Zero が非表示になり、Gene Therapy は現在の Knox 感染だけを治療し、永続免疫を付与しません。",
     "Sandbox_EHR_DebugMode": "デバッグモード",
     "Sandbox_EHR_DebugMode_tooltip": "EHR デバッグ メニューへのアクセスを有効にします (G キーを押します)。コンソールログも有効にします。 Steam -debug フラグは必要ありません。マルチプレイヤーでは管理者権限も必要です。",
-    "Sandbox_EHR_StitchMinigameEnabled": "縫合ミニゲームを有効にする",
-    "Sandbox_EHR_StitchMinigameEnabled_tooltip": "有効にすると、深い傷を縫合する際、通常の縫合動作の前に短いEHR縫合ミニゲームが開きます。無効にすると通常の縫合のみになります。",
     "Sandbox_EHR_TetanusChanceMultiplier": "破傷風の発症確率倍率",
     "Sandbox_EHR_TetanusChanceMultiplier_tooltip": "ガラスが入った深い傷から破傷風を発症する確率を調整します。 <LINE> 1.0 = 現在のバランス。 <LINE> 0.5 = 確率が半分。 <LINE> 0 = 病気の表示を残したまま発症確率を無効化。",
     "Sandbox_EHR_FoodPoisoningChanceMultiplier": "食中毒の発症確率倍率",
