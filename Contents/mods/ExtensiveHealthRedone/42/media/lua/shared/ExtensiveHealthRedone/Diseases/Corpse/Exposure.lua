@@ -20,6 +20,7 @@ Exposure.CORPSE = {
     EMISSION = { fresh = 1, decomposing = 2, rotten = 5 },  -- points per game hour per corpse
     DECAY = 30,                 -- points per hour without exposure
     GUARANTEED = 100,           -- contraction is certain at this exposure
+    MAX = 100,                  -- the meter stops here, so fresh air always clears it in MAX / DECAY hours
     RISK = 85,                  -- hourly rolls from here (30% rising to 100%)
     RISK_CHANCE = { 0.30, 0.70 },
     MIN_MINUTES = 60,           -- exposure before the first roll; then a roll every hour
@@ -119,11 +120,13 @@ local function corpseMeter(p, defs, dt, seen)
     local emission = C.EMISSION.fresh * seen.fresh + C.EMISSION.decomposing * seen.decomposing
         + C.EMISSION.rotten * seen.rotten
     if seen.sealed or seen.protection >= 1 or emission <= 0 then
-        set(p, "corpse", exposure.corpse - C.DECAY * h)
+        -- Capped before the decay too: older saves hold meters far above MAX.
+        set(p, "corpse", math.min(C.MAX, exposure.corpse) - C.DECAY * h)
         d.minutes = 0
         return
     end
-    set(p, "corpse", exposure.corpse + emission * h * seen.env * (1 - seen.protection) * speed(p) * risk(p, "corpse"))
+    local gain = emission * h * seen.env * (1 - seen.protection) * speed(p) * risk(p, "corpse")
+    set(p, "corpse", math.min(C.MAX, exposure.corpse + gain))
     d.minutes = d.minutes + dt
     d.sinceRoll = d.sinceRoll + dt
     d.sinceSmell = d.sinceSmell + dt

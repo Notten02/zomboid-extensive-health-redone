@@ -405,7 +405,7 @@ bandanas and other cloth face covers **halve** it.
 
 **Cause:** the corpse meter. It rises per hour with every corpse (fresh 1, decomposing 2, rotten 5, times the room
 multiplier) and decays 30 per hour in fresh air. From 85 you roll hourly (after an hour in the area), and 100 is
-certain. Bands: low 30, medium 60, high 100.
+certain. The meter stops at 100, so fresh air always clears it in under 3.5 hours. Bands: low 30, medium 60, high 100.
 
 **Timing:** incubation 6 to 18 hours, then 1 to 3 days. **Fresh air doubles the pace** once the meter is back to zero.
 
