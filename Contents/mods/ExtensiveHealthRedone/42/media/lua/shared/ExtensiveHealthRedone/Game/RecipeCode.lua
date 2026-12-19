@@ -15,7 +15,7 @@ local log = Env.logger("Recipes")
 -- The one global the recipe scripts name (42.21's RecipeCodeOnTest is a Java class, so nothing is added to it).
 EHRRecipeCode = EHRRecipeCode or {}
 
--- OnTest of the 11 herb recipes: listed herbs and berries must be fresh. Called often (every UI refresh): keep it cheap.
+-- OnTest of the 11 herb recipes: listed herbs and berries must be fresh (their dried forms pass). Called often (every UI refresh): keep it cheap.
 function EHRRecipeCode.FreshMedicinalIngredients(item, _character)
     if not item then
         return true

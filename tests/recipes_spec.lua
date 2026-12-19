@@ -214,10 +214,46 @@ describe("medicine recipe scripts", function()
         sameSet(listed, named, "perishable herb inputs")
     end)
 
-    it("refuse dried herbs (only the fresh types are listed)", function()
+    it("take the dried form of every herb vanilla dries, on the same input line", function()
+        local dried = {
+            ["Base.WildGarlic2"] = "Base.WildGarlicDried", ["Base.Oregano"] = "Base.OreganoDried",
+            ["Base.Thyme"] = "Base.ThymeDried", ["Base.Lavender"] = "Base.LavenderPetalsDried",
+            ["Base.Plantain"] = "Base.PlantainDried", ["Base.Comfrey"] = "Base.ComfreyDried",
+            ["Base.Marigold"] = "Base.MarigoldDried", ["Base.CommonMallow"] = "Base.CommonMallowDried",
+            ["Base.Chamomile"] = "Base.ChamomileDried", ["Base.BlackSage"] = "Base.BlackSageDried",
+        }
+        local checked = 0
+        for name, r in pairs(medicine) do
+            for _, line in ipairs(r.inputs) do
+                local list = line:match("%[([^%]]*)%]")
+                if list then
+                    local types = {}
+                    for fullType in list:gmatch("[^;]+") do
+                        types[fullType] = true
+                    end
+                    for fresh, dry in pairs(dried) do
+                        if types[fresh] then
+                            checked = checked + 1
+                            assert.is_true(types[dry] == true, name .. ": " .. fresh .. " without " .. dry)
+                        end
+                    end
+                end
+            end
+        end
+        assert.equal(28, checked)
+    end)
+
+    it("name dried herbs vanilla defines", function()
+        if vanilla == "" then
+            ---@diagnostic disable-next-line: missing-parameter
+            pending("game scripts not found; set PZ_MEDIA")
+            return
+        end
         for _, r in pairs(medicine) do
             for _, line in ipairs(r.inputs) do
-                assert.is_nil(line:find("Dried", 1, true), line)
+                for fullType in line:gmatch("(Base%.[%w_]+Dried)") do
+                    assert.truthy(itemBlock(vanilla, fullType:sub(6)), fullType .. " is not a vanilla item")
+                end
             end
         end
     end)

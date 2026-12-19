@@ -35,8 +35,8 @@ for _, name in ipairs(supply) do
 end
 
 return {
-    -- Medicinal ingredients that must be fresh (not stale, not rotten). 42.21's dried herbs are not accepted by the
-    -- recipes at all.
+    -- Medicinal ingredients that must be fresh (not stale, not rotten). The recipes also take the dried form of every
+    -- herb vanilla's herb drying rack makes, in the same amounts; dried herbs never go stale, so they are not listed.
     freshOnly = set({
         "Base.Garlic", "Base.WildGarlic2", "Base.Oregano", "Base.Thyme", "Base.Lavender", "Base.GingerRoot",
         "Base.Plantain", "Base.Comfrey", "Base.Marigold", "Base.CommonMallow", "Base.Chamomile", "Base.BlackSage",
