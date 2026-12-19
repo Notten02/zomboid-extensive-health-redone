@@ -1,7 +1,8 @@
 module ExtensiveHealth
 {
     /* The 17 medicine and material recipes (v0.9), auto-learned at First Aid 6 plus Foraging 4. Changes from v0.9:
-       the fresh-herb OnTest is our own global (Game/RecipeCode.lua); Permethrin takes 0.1 L of alcohol from any
+       the fresh-herb OnTest is our own global (Game/RecipeCode.lua), and every herb with a vanilla dried form also
+       takes that form in the same amount; Permethrin takes 0.1 L of alcohol from any
        container instead of a whole wipes pack or a possibly empty Disinfectant bottle; tea mugs must be empty;
        honey needs a whole honeycomb. The clean bandage pack recipes follow at the end. */
     craftRecipe MakePlantBasedAntibiotics
@@ -16,10 +17,10 @@ module ExtensiveHealth
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 1 [Base.Garlic;Base.WildGarlic2] flags[ItemCount],
-            item 1 [Base.Oregano] flags[ItemCount],
-            item 1 [Base.Thyme] flags[ItemCount],
-            item 1 [Base.Lavender] flags[ItemCount],
+            item 1 [Base.Garlic;Base.WildGarlic2;Base.WildGarlicDried] flags[ItemCount],
+            item 1 [Base.Oregano;Base.OreganoDried] flags[ItemCount],
+            item 1 [Base.Thyme;Base.ThymeDried] flags[ItemCount],
+            item 1 [Base.Lavender;Base.LavenderPetalsDried] flags[ItemCount],
             item 1 [Base.GingerRoot] flags[ItemCount],
         }
         outputs
@@ -62,8 +63,8 @@ module ExtensiveHealth
             item 1 tags[base:mortarpestle] mode:keep,
             item 1 [ExtensiveHealth.Tallow;Base.Lard] flags[ItemCount],
             item 1 [Base.Honey] flags[ItemCount],
-            item 1 [Base.Garlic;Base.WildGarlic2] flags[ItemCount],
-            item 3 [Base.Plantain] flags[ItemCount],
+            item 1 [Base.Garlic;Base.WildGarlic2;Base.WildGarlicDried] flags[ItemCount],
+            item 3 [Base.Plantain;Base.PlantainDried] flags[ItemCount],
         }
         outputs
         {
@@ -85,10 +86,10 @@ module ExtensiveHealth
             item 1 tags[base:mortarpestle] mode:keep,
             item 1 [ExtensiveHealth.Tallow;Base.Lard] flags[ItemCount],
             item 1 [Base.Honey] flags[ItemCount],
-            item 1 [Base.Lavender] flags[ItemCount],
-            item 3 [Base.Garlic;Base.WildGarlic2] flags[ItemCount],
-            item 2 [Base.Plantain] flags[ItemCount],
-            item 3 [Base.Comfrey] flags[ItemCount],
+            item 1 [Base.Lavender;Base.LavenderPetalsDried] flags[ItemCount],
+            item 3 [Base.Garlic;Base.WildGarlic2;Base.WildGarlicDried] flags[ItemCount],
+            item 2 [Base.Plantain;Base.PlantainDried] flags[ItemCount],
+            item 3 [Base.Comfrey;Base.ComfreyDried] flags[ItemCount],
         }
         outputs
         {
@@ -108,11 +109,11 @@ module ExtensiveHealth
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 4 [Base.Marigold] flags[ItemCount],
+            item 4 [Base.Marigold;Base.MarigoldDried] flags[ItemCount],
             /* vanilla DisinfectRag pattern */
             item 1 [*],
             -fluid 0.1 [RubbingAlcohol;Vodka;Whiskey],
-            item 1 [Base.Garlic;Base.WildGarlic2] flags[ItemCount],
+            item 1 [Base.Garlic;Base.WildGarlic2;Base.WildGarlicDried] flags[ItemCount],
             item 1 [Base.Honey] flags[ItemCount],
         }
         outputs
@@ -137,8 +138,8 @@ module ExtensiveHealth
             item 1 [*],
             -fluid 0.5 categories[Water] mode:mixture,
             item 1 [Base.Honey] flags[ItemCount],
-            item 2 [Base.CommonMallow] flags[ItemCount],
-            item 1 [Base.Chamomile] flags[ItemCount],
+            item 2 [Base.CommonMallow;Base.CommonMallowDried] flags[ItemCount],
+            item 1 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
             item 1 [Base.BerryBlack;Base.BerryBlue;Base.BerryGeneric1;Base.BerryGeneric2;Base.BerryGeneric3;Base.BerryGeneric4;Base.BerryGeneric5] flags[ItemCount],
         }
         outputs
@@ -159,9 +160,9 @@ module ExtensiveHealth
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 2 [Base.BlackSage] flags[ItemCount],
-            item 1 [Base.Chamomile] flags[ItemCount],
-            item 1 [Base.Comfrey] flags[ItemCount],
+            item 2 [Base.BlackSage;Base.BlackSageDried] flags[ItemCount],
+            item 1 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
+            item 1 [Base.Comfrey;Base.ComfreyDried] flags[ItemCount],
             item 1 [Base.Honey] flags[ItemCount],
         }
         outputs
@@ -182,8 +183,8 @@ module ExtensiveHealth
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 5 [Base.BlackSage] flags[ItemCount],
-            item 3 [Base.Chamomile] flags[ItemCount],
+            item 5 [Base.BlackSage;Base.BlackSageDried] flags[ItemCount],
+            item 3 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
             item 1 [Base.LemonGrass] flags[ItemCount],
         }
         outputs
@@ -204,8 +205,8 @@ module ExtensiveHealth
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 3 [Base.Chamomile] flags[ItemCount],
-            item 1 [Base.BlackSage] flags[ItemCount],
+            item 3 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
+            item 1 [Base.BlackSage;Base.BlackSageDried] flags[ItemCount],
             item 1 [Base.Honey] flags[ItemCount],
         }
         outputs
@@ -229,7 +230,7 @@ module ExtensiveHealth
             item 1 [*],
             -fluid 0.3 categories[Water] mode:mixture,
             item 1 [Base.GingerRoot] flags[ItemCount],
-            item 2 [Base.Chamomile] flags[ItemCount],
+            item 2 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
             item 3 [Base.BerryBlack;Base.BerryBlue;Base.BerryGeneric1;Base.BerryGeneric2;Base.BerryGeneric3;Base.BerryGeneric4;Base.BerryGeneric5] flags[ItemCount],
             item 1 [Base.Honey] flags[ItemCount],
         }
@@ -254,9 +255,9 @@ module ExtensiveHealth
             item 1 [*],
             -fluid 0.3 categories[Water] mode:mixture,
             item 2 [Base.LemonGrass] flags[ItemCount],
-            item 1 [Base.Chamomile] flags[ItemCount],
-            item 2 [Base.Thyme] flags[ItemCount],
-            item 1 [Base.Lavender] flags[ItemCount],
+            item 1 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
+            item 2 [Base.Thyme;Base.ThymeDried] flags[ItemCount],
+            item 1 [Base.Lavender;Base.LavenderPetalsDried] flags[ItemCount],
         }
         outputs
         {
@@ -279,9 +280,9 @@ module ExtensiveHealth
             item 1 [Base.Mugl;Base.MugWhite;Base.MugSpiffo;Base.Teacup;Base.CeramicTeacup] flags[IsEmpty;ItemCount],
             item 1 [*],
             -fluid 0.3 categories[Water] mode:mixture,
-            item 2 [Base.Chamomile] flags[ItemCount],
-            item 3 [Base.Lavender] flags[ItemCount],
-            item 1 [Base.CommonMallow] flags[ItemCount],
+            item 2 [Base.Chamomile;Base.ChamomileDried] flags[ItemCount],
+            item 3 [Base.Lavender;Base.LavenderPetalsDried] flags[ItemCount],
+            item 1 [Base.CommonMallow;Base.CommonMallowDried] flags[ItemCount],
             item 1 [Base.BerryBlack;Base.BerryBlue;Base.BerryGeneric1;Base.BerryGeneric2;Base.BerryGeneric3;Base.BerryGeneric4;Base.BerryGeneric5] flags[ItemCount],
         }
         outputs
