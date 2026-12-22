@@ -99,7 +99,7 @@ return {
     AHTR_WORSEN_MAX = 1.25,
     AHTR_MIN_LEFT_HOURS = 72,
 
-    -- Spoilage, in warm game hours (frozen time doesn't count).
+    -- Spoilage, in warm game hours (time in a freezer doesn't count).
     STALE_HOURS = 1.0,
     ROTTEN_HOURS = 2.0,
     SPOILAGE_KEY = "EHR_BloodSpoilage",     -- item modData, the original mod's format (save compatible)

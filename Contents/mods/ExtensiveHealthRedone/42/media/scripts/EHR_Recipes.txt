@@ -4,7 +4,8 @@ module ExtensiveHealth
        the fresh-herb OnTest is our own global (Game/RecipeCode.lua), and every herb with a vanilla dried form also
        takes that form in the same amount; Permethrin takes 0.1 L of alcohol from any
        container instead of a whole wipes pack or a possibly empty Disinfectant bottle; tea mugs must be empty;
-       honey needs a whole honeycomb. The clean bandage pack recipes follow at the end. */
+       honey needs a whole honeycomb; Activated Charcoal takes any charcoal by vanilla's tag (bagged, kiln-burned or
+       coke), as vanilla's gas mask filter does. The clean bandage pack recipes follow at the end. */
     craftRecipe MakePlantBasedAntibiotics
     {
         timedAction = MixingMortarPestle,
@@ -40,7 +41,7 @@ module ExtensiveHealth
         inputs
         {
             item 1 tags[base:mortarpestle] mode:keep,
-            item 1 [Base.Charcoal],
+            item 1 tags[base:charcoal],
             item 1 [Base.Lemon] flags[ItemCount],
         }
         outputs

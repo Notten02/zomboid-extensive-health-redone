@@ -13,6 +13,7 @@
 require "ISUI/ISToolTipInv"
 
 local Env = require "ExtensiveHealthRedone/Game/Env"
+local BloodBag = require "ExtensiveHealthRedone/Game/BloodBag"
 local Patches = require "ExtensiveHealthRedone/Game/Patches"
 local BloodData = require "ExtensiveHealthRedone/Data/Blood"
 local Spoilage = require "ExtensiveHealthRedone/Blood/Spoilage"
@@ -74,7 +75,7 @@ local function itemContext(item, player)
     end
     local fullType = item:getFullType()
     if ItemInfo.OTHER[fullType] == "bag" then
-        local frozen = instanceof(item, "Food") and item:isFrozen()
+        local frozen = BloodBag.isPreserved(item)
         local hoursLeft, state = Spoilage.hoursLeft(item:getModData()[BloodData.SPOILAGE_KEY], Env.gameMinutes() / 60,
             frozen)
         ctx.spoilage = { state = state, hoursLeft = hoursLeft, frozen = frozen }

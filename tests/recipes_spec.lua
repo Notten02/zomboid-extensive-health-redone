@@ -258,6 +258,20 @@ describe("medicine recipe scripts", function()
         end
     end)
 
+    it("take any charcoal for Activated Charcoal, crafted wood charcoal included", function()
+        local inputs = table.concat(medicine.MakeHomemadeActivatedCharcoal.inputs, "\n")
+        assert.truthy(inputs:find("item 1 tags[base:charcoal]", 1, true), inputs)
+        assert.is_nil(inputs:find("Base.Charcoal", 1, true), inputs)
+        if vanilla == "" then
+            return
+        end
+        for _, name in ipairs({ "Charcoal", "CharcoalCrafted" }) do
+            local block = itemBlock(vanilla, name)
+            assert.truthy(block, name .. " is not a vanilla item")
+            assert.truthy(block:find("base:charcoal", 1, true), name .. " lost the base:charcoal tag")
+        end
+    end)
+
     it("take an empty mug for every tea", function()
         for _, name in ipairs({ "MakeCommonColdTea", "MakeAntipyreticTea", "MakeRelaxantTea" }) do
             local found = false

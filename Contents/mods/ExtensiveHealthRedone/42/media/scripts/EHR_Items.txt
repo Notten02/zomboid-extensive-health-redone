@@ -29,7 +29,7 @@ module ExtensiveHealth
 
         STORAGE:
         - Room temp / fridge: Spoils in ~2 hours
-        - Freezer: Preserved while frozen
+        - Freezer: Preserved from the moment it goes in until thawed
     ========================================= **/
 
     item BloodBagONeg

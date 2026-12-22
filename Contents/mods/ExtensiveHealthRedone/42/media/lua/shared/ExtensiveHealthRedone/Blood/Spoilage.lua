@@ -1,6 +1,6 @@
 -- Blood bag spoilage: a bag turns stale after STALE_HOURS and rotten after ROTTEN_HOURS of warm time. Time spent
--- frozen doesn't count. Stored in the bag's modData under SPOILAGE_KEY in the original mod's format, so bags in saves
--- keep their state:
+-- freezing, frozen or thawing doesn't count ("frozen" below; Game/BloodBag.isPreserved). Stored in the bag's modData
+-- under SPOILAGE_KEY in the original mod's format, so bags in saves keep their state:
 --   { createdHour, lastCheckHour, warmElapsed (hours), stale, rotten, isFrozen }
 --
 -- Spoilage is evaluated lazily: whenever the server looks at a bag, the time since its last check is added as warm

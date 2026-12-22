@@ -84,6 +84,48 @@ insulate("single-player wiring: blood and wounds", function()
         assert.is_false(filled.modData.EHR_BloodSpoilage.stale)
     end)
 
+    it("doesn't spoil a bag in a freezer, also before it is fully frozen, until it has thawed", function()
+        local BloodBag = require("ExtensiveHealthRedone/Game/BloodBag")
+        local bag = doctor.inventory:add("ExtensiveHealth.BloodBagOPos", { food = true })
+        local function spoilage() return bag.modData.EHR_BloodSpoilage end
+        game.advance(20)
+        local warm = spoilage().warmElapsed
+        assert.is_true(warm < 0.5)
+        -- Three hours in the freezer: 75 %, not frozen by vanilla's own flag.
+        bag.freezing, bag.freezingTime = true, 0
+        assert.is_true(BloodBag.isPreserved(bag))
+        game.advance(180)
+        assert.equal(warm, spoilage().warmElapsed)
+        -- Taken out half frozen: still paused while it thaws, then the timer runs on.
+        bag.freezing, bag.freezingTime = false, 75
+        game.advance(60)
+        assert.equal(warm, spoilage().warmElapsed)
+        assert.is_false(spoilage().stale)
+        bag.freezingTime = 0
+        assert.is_false(BloodBag.isPreserved(bag))
+        game.advance(130)
+        assert.is_true(spoilage().rotten)
+        doctor.inventory:Remove(bag)
+    end)
+
+    it("sends clients every check of a paused bag and the first one after it", function()
+        local Items = require("ExtensiveHealthRedone/Server/Items")
+        local bag = doctor.inventory:add("ExtensiveHealth.BloodBagOPos", { food = true })
+        local isServer, syncItemModData = _G.isServer, _G.syncItemModData
+        local sent = 0
+        _G.isServer = function() return true end
+        _G.syncItemModData = function() sent = sent + 1 end
+        local counts = {}
+        for i, freezingTime in ipairs({ 0, 0, 75, 40, 0, 0 }) do
+            bag.freezingTime = freezingTime
+            Items.spoilage(doctor, bag)
+            counts[i] = sent
+        end
+        _G.isServer, _G.syncItemModData = isServer, syncItemModData
+        doctor.inventory:Remove(bag)
+        assert.same({ 1, 1, 2, 3, 4, 4 }, counts)
+    end)
+
     it("needs the patient's consent for that one bag to transfuse another player", function()
         state(patient).blood.volume = 3000
         local bag = doctor.inventory:add("ExtensiveHealth.BloodBagONeg", { food = true })
