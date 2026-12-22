@@ -174,6 +174,9 @@ local function newInventory(game)
         function item:isAlcoholic() return self.alcoholic == true end
         function item:getHungChange() return self.hunger or 0 end
         function item:isFrozen() return self.frozen == true end
+        -- In a powered freezer and not fully frozen yet (.freezing); how far frozen, 0-100 (.freezingTime).
+        function item:isFreezing() return self.freezing == true end
+        function item:getFreezingTime() return self.freezingTime or 0 end
         -- Heat (Server/Temperature food temperature): .heat, vanilla's multiplier (1.0 room temperature).
         function item:IsFood() return self.food == true end
         function item:IsDrainable() return self.uses ~= nil end

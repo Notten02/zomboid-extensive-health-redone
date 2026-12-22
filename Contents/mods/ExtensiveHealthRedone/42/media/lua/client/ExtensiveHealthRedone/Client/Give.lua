@@ -21,6 +21,7 @@
 require "ISUI/ISInventoryPaneContextMenu"
 
 local Env = require "ExtensiveHealthRedone/Game/Env"
+local BloodBag = require "ExtensiveHealthRedone/Game/BloodBag"
 local PlayerKey = require "ExtensiveHealthRedone/Game/PlayerKey"
 local BloodData = require "ExtensiveHealthRedone/Data/Blood"
 local Supplies = require "ExtensiveHealthRedone/Data/MedicalSupplies"
@@ -75,8 +76,8 @@ function Give.spoilage(item)
     if item:getFullType() == Supplies.saline then
         return Spoilage.FRESH
     end
-    local frozen = instanceof(item, "Food") and item:isFrozen()
-    return Spoilage.peek(item:getModData()[BloodData.SPOILAGE_KEY], Env.gameMinutes() / 60, frozen)
+    return Spoilage.peek(item:getModData()[BloodData.SPOILAGE_KEY], Env.gameMinutes() / 60,
+        BloodBag.isPreserved(item))
 end
 
 -- Does this character know blood types (their own mirrored knowledge, or First Aid)?

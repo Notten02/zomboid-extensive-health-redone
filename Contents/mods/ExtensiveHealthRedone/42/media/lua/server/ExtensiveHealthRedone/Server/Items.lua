@@ -2,6 +2,7 @@
 -- them up, adding new items, and blood bag spoilage data. Changes are sent to the client on a dedicated server.
 
 local Env = require "ExtensiveHealthRedone/Game/Env"
+local BloodBag = require "ExtensiveHealthRedone/Game/BloodBag"
 local BloodData = require "ExtensiveHealthRedone/Data/Blood"
 local Spoilage = require "ExtensiveHealthRedone/Blood/Spoilage"
 
@@ -9,17 +10,17 @@ local log = Env.logger("Items")
 
 local Items = {}
 
--- The first item in the player's inventory or carried containers whose full type is in the set.
+-- The first item in the player's inventory or carried containers whose full type is a key of the set.
 function Items.findFirst(player, set)
     return player:getInventory():getFirstEvalRecurse(function(item)
-        return set[item:getFullType()] == true
+        return set[item:getFullType()] ~= nil
     end)
 end
 
 -- Every such item, as a Lua list.
 function Items.findAll(player, set)
     local found = player:getInventory():getAllEvalRecurse(function(item)
-        return set[item:getFullType()] == true
+        return set[item:getFullType()] ~= nil
     end)
     local list = {}
     for i = 0, found:size() - 1 do
@@ -72,18 +73,17 @@ function Items.syncModData(player, item)
     end
 end
 
-function Items.isFrozen(item)
-    return instanceof(item, "Food") and item:isFrozen()
-end
-
 -- Brings a blood bag's spoilage up to now and returns its state ("fresh", "stale", "rotten").
 function Items.spoilage(player, item)
     local modData = item:getModData()
     local before = modData[BloodData.SPOILAGE_KEY]
     local wasState = type(before) == "table" and before.stale and (before.rotten and "rotten" or "stale") or "fresh"
-    local state, data = Spoilage.update(before, Env.gameMinutes() / 60, Items.isFrozen(item))
+    local wasPreserved = type(before) == "table" and before.isFrozen == true
+    local state, data = Spoilage.update(before, Env.gameMinutes() / 60, BloodBag.isPreserved(item))
     modData[BloodData.SPOILAGE_KEY] = data
-    if state ~= wasState or before == nil then
+    -- Clients count on from the last check they know of, so they also need every check of a bag whose timer is paused,
+    -- and the first one after it: otherwise they would count its time in the freezer as warm.
+    if state ~= wasState or before == nil or data.isFrozen or wasPreserved then
         Items.syncModData(player, item)
     end
     return state
