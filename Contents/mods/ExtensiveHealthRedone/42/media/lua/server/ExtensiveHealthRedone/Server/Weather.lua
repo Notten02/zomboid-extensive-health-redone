@@ -1,5 +1,5 @@
 -- Wires the environmental diseases (Diseases/Weather) to the authority: the facts they need beyond Server/Facts
--- (a lit heat source nearby, headwear), the cold bath commands, and debug commands. An MP client loads this file too
+-- (a lit heat source nearby, headwear, a hot bath or shower), the cold bath commands, and debug commands. An MP client loads this file too
 -- and stops at the first line.
 --
 -- Cold bath: the client's timed action asks to start at a bathtub, sends a heartbeat every few game minutes and says
@@ -17,6 +17,7 @@ local Meters = require "ExtensiveHealthRedone/Diseases/Weather/Meters"
 local Data = require "ExtensiveHealthRedone/Diseases/Weather/Data"
 local Transport = require "ExtensiveHealthRedone/Game/Transport"
 local PlayerKey = require "ExtensiveHealthRedone/Game/PlayerKey"
+local BathAndShower = require "ExtensiveHealthRedone/Game/BathAndShower"
 
 local log = Env.logger("Weather")
 
@@ -82,8 +83,14 @@ function Weather.headwear(player)
 end
 
 Facts.extend("weather", function(player, facts)
-    facts.weather = { nearHeat = Weather.nearHeat(player), headwear = Weather.headwear(player) }
+    facts.weather = {
+        nearHeat = Weather.nearHeat(player),
+        headwear = Weather.headwear(player),
+        warmWater = BathAndShower.inWarmWater(player),
+    }
 end)
+
+BathAndShower.install()
 
 -- Cold bath ---------------------------------------------------------------------------------------------------------
 
