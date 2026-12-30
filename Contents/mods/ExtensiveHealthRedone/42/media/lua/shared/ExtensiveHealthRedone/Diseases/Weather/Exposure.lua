@@ -3,6 +3,7 @@
 --   * The cold-and-wet route starts at 5 deg C.
 --   * The meters are saved, so a reload keeps them.
 --   * A cold roll blocked by another illness doesn't use up the hourly roll.
+--   * A hot bath or shower (Take a Bath and Shower) drains the cold meter, however wet it makes the character.
 --   * The cold bath also cools the heat meter, and drives the bath cure (Server/Weather starts and keeps it alive).
 
 local Data = require "ExtensiveHealthRedone/Diseases/Weather/Data"
@@ -79,7 +80,7 @@ function Exposure.updateCold(p, dt, defs)
         or (not env.indoors and air > C.FREEZING_C)
     local mult = option(p, "CommonColdExposureMultiplier", 1, 0, 5)
 
-    if Meters.bathing(p) then
+    if Meters.bathing(p) or Meters.warmWater(p) then
         w.coldH = math.max(0, w.coldH - C.DECAY_BATHING * h)
         w.soakedH = math.max(0, w.soakedH - C.DECAY_BATHING * h)
         freezingRisk, soakedRisk = false, false

@@ -48,4 +48,9 @@ function Meters.bathing(p)
     return bath ~= nil and bath.left > 0
 end
 
+-- A hot bath or shower of Take a Bath and Shower (Game/BathAndShower): soaked, but not cold.
+function Meters.warmWater(p)
+    return p.facts.weather ~= nil and p.facts.weather.warmWater == true
+end
+
 return Meters

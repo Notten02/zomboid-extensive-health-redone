@@ -73,6 +73,20 @@ describe("weather", function()
             assert.near(0, Meters.weather(p).soakedH, 0.01)
         end)
 
+        it("drains in a hot shower however wet, and builds in a cold one", function()
+            local p = Sim.context()
+            p.facts.env.wetness, p.facts.env.indoors, p.facts.env.airC = 1, true, 14.8
+            p.facts.stats = p.facts.stats or {}
+            p.facts.stats.TEMPERATURE = 36.6
+            p.facts.weather = { warmWater = false }
+            run(p, 30)
+            assert.near(0.5, Meters.weather(p).soakedH, 0.01)
+            p.facts.weather.warmWater = true
+            run(p, 30)
+            assert.equal(0, Meters.weather(p).soakedH)
+            assert.equal(0, p.state.exposure.cold)
+        end)
+
         it("sets vanilla's cold by stage and sneezes, but not in its sleep", function()
             local p = Sim.context()
             local c = contract(p, "common_cold", { stage = 3 })

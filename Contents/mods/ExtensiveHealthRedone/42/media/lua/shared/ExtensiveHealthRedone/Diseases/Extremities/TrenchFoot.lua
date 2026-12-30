@@ -67,8 +67,11 @@ local function powdered(p)
     return p.treatment:active("footPowder")
 end
 
--- Hours of cold, wet feet gained per hour right now (0 when dry enough or warm enough).
+-- Hours of cold, wet feet gained per hour right now (0 when dry enough or warm enough, or in a hot bath or shower).
 function TrenchFoot.gain(p)
+    if p.facts.weather and p.facts.weather.warmWater then
+        return 0
+    end
     local wet = Inputs.feetWet(p)
     if wet < D.WET or p.facts.env.airC > TrenchFoot.maxTemperature(p) then
         return 0
